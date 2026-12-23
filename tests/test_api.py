@@ -127,3 +127,31 @@ def test_main_module_runs_in_process(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit) as exc:
         runpy.run_module("baserate", run_name="__main__")
     assert exc.value.code == 0
+
+
+def test_version_and_metadata_agree_across_files() -> None:
+    import re
+    import tomllib
+
+    from baserate import _links
+
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
+    cff_version = re.search(r"^version: (\S+)$", citation, re.M)
+    locked = re.search(r'^name = "baserate"\nversion = "([^"]+)"', lock, re.M)
+    assert cff_version is not None and locked is not None
+    assert project["version"] == baserate.__version__ == cff_version.group(1) == locked.group(1)
+    repository = re.search(r'^repository-code: "([^"]+)"$', citation, re.M)
+    assert repository is not None
+    assert project["urls"]["Repository"] == repository.group(1) == _links.REPOSITORY
+    assert project["urls"]["Documentation"] == _links.USAGE
+    family = re.search(r"family-names: (.+)$", citation, re.M)
+    given = re.search(r"given-names: (.+)$", citation, re.M)
+    assert family is not None and given is not None
+    assert project["authors"] == [{"name": f"{given.group(1)} {family.group(1)}"}]
+    for keyword in re.findall(r"^  - (.+)$", citation.split("keywords:")[1], re.M):
+        assert keyword in project["keywords"]
+    # the description promises only what the package computes
+    assert "time to catch" not in project["description"]
+    assert "Topic :: Scientific/Engineering" in project["classifiers"]

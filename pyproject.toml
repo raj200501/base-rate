@@ -1,22 +1,37 @@
 [project]
 name = "baserate"
 version = "0.0.1"
-description = "Prevalence-aware evaluation of AI agent monitors: recall, precision, cost, and time to catch under a fixed human-review budget."
+description = "Prevalence-aware evaluation of AI agent monitors: recall and precision at a fixed human-review budget with cluster-aware intervals, certification sample sizes, and cost-recall cascades."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "raj200501" }]
+authors = [{ name = "Raj Kashikar" }]
+keywords = [
+    "AI safety",
+    "agent monitoring",
+    "rare-event estimation",
+    "evaluation methodology",
+]
 classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Typing :: Typed",
 ]
 dependencies = [
     "numpy>=2.1,<3",
     "scipy>=1.14,<2",
 ]
+
+[project.urls]
+Repository = "https://github.com/raj200501/base-rate"
+Documentation = "https://github.com/raj200501/base-rate/blob/main/docs/USAGE.md"
 
 [project.scripts]
 baserate = "baserate.cli:main"
@@ -42,6 +57,11 @@ packages = ["src/baserate"]
 # them), so `baserate demo` works from an installed wheel, not only a checkout.
 [tool.hatch.build.targets.wheel.force-include]
 "tests/fixtures/armour" = "baserate/_demo_fixtures/armour"
+
+# The source distribution holds the package, its tests and examples, and the files
+# its metadata names; study artifacts and build-session files stay in the repository.
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/examples", "/LICENSE", "/README.md", "/CITATION.cff"]
 
 [tool.ruff]
 line-length = 100
