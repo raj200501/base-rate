@@ -912,16 +912,6 @@ def build_card(
 # ------------------------------------------------------------------ rendering
 
 
-def e0_cell_text(warned: Sequence[str], method: str) -> str:
-    """The E0 support entries of a row in plain words (failing cells and notes)."""
-    if not warned:
-        return "no warning"
-    text = "; ".join(support.describe(w, method) for w in warned)
-    if any(w not in support.NOTES for w in warned):
-        text += f" ({_links.UNSUPPORTED})"
-    return text
-
-
 def e0_label(warned: Sequence[str]) -> str:
     """A short E0 support label for a table cell.
 

@@ -23,7 +23,6 @@ from baserate.card import (
     build_card,
     certification_gap,
     confidence_text,
-    e0_cell_text,
     e0_label,
     e0_support_source,
     e0_support_text,
@@ -395,7 +394,7 @@ def test_formatting_helpers() -> None:
     assert fmt_interval(Interval(1e-4, 0.0, 2e-4, "x", 0.05), small=True) == "0.0001 [0, 0.0002]"
     assert confidence_text(0.05) == "95%"
     assert confidence_text(0.01) == "99%"
-    assert e0_cell_text((), "composite") == "no warning"
+    assert e0_label(()) == "no warning"
     assert jsonable({"a": [1.0, math.nan, (math.inf, 2)]}) == {"a": [1.0, None, [None, 2]]}
 
 
