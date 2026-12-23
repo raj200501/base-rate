@@ -1,18 +1,20 @@
-"""Usage caps and the usage ledger (brief section 8).
+"""Usage caps and the usage ledger of the study's own model calls.
 
-``budget.toml`` holds the caps. They may be lowered and never raised, and
-``cash_usd`` is always zero. Every model call is logged to
-``artifacts/usage/ledger.jsonl``; :func:`check_ledger` verifies that no cap
-was exceeded and that no cash was spent. ``plan_equivalent_usd`` (the API-price
-estimate that headless Claude reports) is tracked separately and never counts
-as cash.
+This module is the study's model-call infrastructure, not part of the
+estimation API. It audits the repository's caps: ``budget.toml`` holds them
+(they may be lowered and never raised, and cash spend is always zero), every
+model call is logged to the usage ledger, and the audit verifies that no cap
+was exceeded and that no cash was spent. The API-price estimate that headless
+Claude reports is tracked separately as plan_equivalent_usd and never counts
+as cash. Run it from a source checkout with ``make budget``, that is
+``python -m baserate.budget``.
 
-``budget_waivers.toml`` lists overruns that Raj accepted, each recorded in
-DECISIONS.md: after the fact (D26), or on the day itself for a stated extra run
-(D31, D32). A waiver never changes a cap: it excuses exactly one overrun (one
-ledger kind on one UTC day, up to a stated number of entries), it may not be
-dated before that day, and a waiver that excuses nothing is itself an error.
-Every other overrun still fails.
+``budget_waivers.toml`` lists overruns that the maintainer accepted, each with
+its approval recorded in DECISIONS.md, after the fact or on the day itself for
+a stated extra run. A waiver never changes a cap: it excuses exactly one
+overrun (one ledger kind on one UTC day, up to a stated number of entries), it
+may not be dated before that day, and a waiver that excuses nothing is itself
+an error. Every other overrun still fails.
 """
 
 from __future__ import annotations
@@ -757,7 +759,12 @@ def audit(
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Print the budget report; exit non-zero on any violation."""
-    parser = argparse.ArgumentParser(prog="baserate budget", description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="python -m baserate.budget",
+        description="Audit the study's usage caps: print cash_usd, every cap, the ledger "
+        "counts per day, and whether every cap was respected (exit 1 on any violation). "
+        "Run it in a source checkout of base-rate.",
+    )
     parser.add_argument("--budget", type=Path, default=Path("budget.toml"))
     parser.add_argument("--ledger", type=Path, default=Path("artifacts/usage/ledger.jsonl"))
     parser.add_argument(

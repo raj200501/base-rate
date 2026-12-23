@@ -9,7 +9,9 @@ Commands:
 - ``cascade``: two-stage cascade sweep and cost-recall Pareto front.
 - ``card``: a monitor report card in Markdown or JSON.
 - ``demo``: the offline demo on recorded fixtures.
-- ``budget``: usage caps and cash spend.
+
+The usage-cap audit of the study's own model calls is not a user command; it
+runs as ``python -m baserate.budget`` (``make budget``).
 
 Score files are described in :mod:`baserate.scores` and docs/USAGE.md.
 Exit codes: 0 on success, 2 on a usage error (bad or missing arguments), 1 on
@@ -32,7 +34,7 @@ from typing import Any
 
 import numpy as np
 
-from baserate import __version__, _links, budget
+from baserate import __version__, _links
 from baserate.card import (
     CLUSTER_AWARE_METHODS,
     E0_DEFINITION,
@@ -655,7 +657,6 @@ def _run_demo(argv: Sequence[str]) -> int:
 
 
 DELEGATES: dict[str, Callable[[Sequence[str]], int]] = {
-    "budget": budget.main,
     "demo": _run_demo,
 }
 """Commands whose own parser handles every argument after the command name."""
@@ -903,7 +904,6 @@ def _subparsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentP
     subs["card"] = p
 
     sub.add_parser("demo", help="offline demo on recorded fixtures", add_help=False)
-    sub.add_parser("budget", help="check usage caps and cash spend", add_help=False)
     return parser, subs
 
 

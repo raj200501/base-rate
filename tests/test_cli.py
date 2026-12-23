@@ -63,6 +63,7 @@ def test_help_for_every_command(capsys: Capture) -> None:
         assert name in out
     assert "``" not in out and ":mod:" not in out and ":func:" not in out
     assert "exit codes" in out.lower() and _links.USAGE in out
+    assert "budget  " not in out  # the usage-cap audit is not a user command
     for name in ("eval", "certify", "cascade", "card"):
         code, out, _ = run([name, "--help"], capsys)
         assert code == 0
@@ -80,6 +81,11 @@ def test_help_says_which_methods_count_clusters_and_documents_every_option(
     _, out, _ = run(["cascade", "--help"], capsys)
     flat = " ".join(out.split())
     assert "--prevalence P deployment prevalence" in flat
+
+
+def test_budget_is_not_a_command(capsys: Capture) -> None:
+    code, _, err = run(["budget"], capsys)
+    assert code == 2 and "invalid choice" in err
 
 
 def test_missing_command_is_a_usage_error(capsys: Capture) -> None:

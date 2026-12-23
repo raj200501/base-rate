@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -222,10 +223,26 @@ def test_main_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     assert budget.main(["--budget", str(b), "--ledger", str(led3)]) == 1
 
 
-def test_cli_dispatches_budget(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_budget_runs_as_a_module_not_a_cli_command(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     b, led = _write(tmp_path, DEFAULT_TOML, [])
-    assert cli.main(["budget", "--budget", str(b), "--ledger", str(led)]) == 0
+    assert budget.main(["--budget", str(b), "--ledger", str(led)]) == 0
     assert "caps: all respected" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        budget.main(["--help"])
+    text = capsys.readouterr().out
+    assert text.startswith("usage: python -m baserate.budget")
+    assert budget.APPROVER not in text and not re.search(r"\bD[0-9]+\b", text)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["budget"])
+    assert exc.value.code == 2
+
+
+def test_make_budget_calls_the_module() -> None:
+    makefile = (Path(__file__).resolve().parents[1] / "Makefile").read_text(encoding="utf-8")
+    recipe = re.search(r"^budget:[^\n]*\n\t([^\n]*)", makefile, re.M)
+    assert recipe is not None and recipe.group(1) == "$(RUN) python -m baserate.budget"
 
 
 def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
