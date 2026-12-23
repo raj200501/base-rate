@@ -608,3 +608,33 @@ release hygiene, claim honesty) and implements the findings it verifies. Like th
 development workflows, they are not logged per call (D28 point 3), and Raj's instruction
 now covers them; capped runs (make review, headless children) stay logged and capped at
 CAP_SHARE 0.2 (D9, D29), and every section 9 rule holds.
+
+## D41 (2026-12-23) Acting on the finishing audit
+
+Recorded before acting. The audit of D40 reproduced 49 findings. The session implements the
+high-value ones through four development agents, each in its own git worktree with its own
+files, then merges, verifies, and has the result reviewed:
+
+1. Library and CLI (src/baserate, tests, Makefile, pyproject.toml, demo golden output):
+   the E0 support check uses the preregistered closest-design rule on the full E0 grid; the
+   CLI and card stop printing a false-positive-rate interval at a fixed budget (the value is
+   set by the budget) and show the frozen threshold's certifiable bound instead (open issue
+   N1); `baserate demo` works outside a source checkout; the usage-cap tool leaves the
+   public CLI (`make budget` calls its module); clear errors for invalid input; a documented
+   Python entry point and API listing; plain CLI help with examples; package metadata that
+   matches the package. Estimators that tools/analyze.py uses keep their outputs, so the
+   preregistered E2 to E4 results do not change (`make reproduce` keeps passing).
+2. Exploratory analyses, labeled exploratory everywhere (rule 2): committed scripts bank
+   (a) E4 held-out recall by violation source (D36's gap), and (b) each monitor's
+   trace-level AUROC with a cluster-bootstrap interval and the size of its tied top-score
+   band, which explains why a monitor that ranks well overall can match random review at a
+   small budget. Both read only banked scores and labels; no model is called.
+3. Presentation (README, REPORT, tools/report.py): a headline table with a random-review
+   reference row, one row for the three identical rule configurations, and natural,
+   synthetic inserted, and curated columns; captions that give the violations' synthetic
+   share; lead-ins that say what each result shows; a shorter README with links to the
+   report, datasheet, and usage guide, a repository map, and a note that a Claude Code
+   session operated by Raj built the project; wording fixes the audit verified. Negative
+   and null results keep their prominence (rule 3).
+4. Release hygiene: .gitignore for drafts and local settings, SECURITY.md, and the
+   datasheet's third-party sources (rule 9), from banked provenance only.
