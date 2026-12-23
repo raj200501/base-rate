@@ -556,6 +556,9 @@ z
 " style="fill: none; stroke: #52514e; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
   </g>
+  <g id="text_49">
+   <text style="font-size: 7px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="7.2" y="312.176219" transform="rotate(-0 7.2 312.176219)">E3 set of the mock-tool corpus: 24,913 traces, 0.887 of them synthetic (mostly procedural variants); 1,045 violations, 0.591 of them synthetic inserted.</text>
+  </g>
  </g>
  <defs>
   <clipPath id="p95d60f16af">

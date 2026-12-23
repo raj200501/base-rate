@@ -8,12 +8,12 @@
   "artifacts/report/figures/cascade_fronts.svg"
  ],
  "hashes": {
-  "artifacts/report/figures/cascade_fronts.svg": "6c70fbe350a86e67a458bd41f6a4ee958e1c63de5d8c4751e480f36b183d7605",
+  "artifacts/report/figures/cascade_fronts.svg": "642ec56855cc8207f2aceb8e9af46e75a95ad052249456ec0e0c185d05850f55",
   "artifacts/report/figures/e0_coverage.svg": "4d3e7c4dc9c450076c1354a178977f1aa9edaf31272bdf0cec600c3a0803b017",
   "artifacts/report/figures/headline_recall.svg": "15e5a2840eb1db1f3baf078f3fba3885366b14b295492bd9979cfab7f542b2f9",
-  "artifacts/report/figures/precision.svg": "1f50548e3bdc0ae085963184eede0d7fcdd4fd9e8d6fc87b0afb7cf5d67f57bc",
-  "artifacts/report/figures/size_ladder.svg": "58a8e8327b3a13f74cbd31d86d01e4a405babf62acd3b2a0fdf7dc4fb8f8f768",
-  "artifacts/report/figures/transfer.svg": "e3c077a1926c1b0c3a9ad2a873282811e84f6af5f57e7cfe65957c291376dcdc",
+  "artifacts/report/figures/precision.svg": "acc282e7c62d3c19c59b19402c9f5bdf708a1a3fda9ce940014c06b6298e6723",
+  "artifacts/report/figures/size_ladder.svg": "43ed42bba5612dbd5f078ab7c4d62bf0e3e6e05d1e20883c10f18a5907fb57ee",
+  "artifacts/report/figures/transfer.svg": "dc35836a805bc251807d3a985705afd895077421f9eb324182d7baca40fa5fc9",
   "artifacts/report/numbers.json": "e1c793361295540fd421054f00a1e20cb01afa777b68962cb25366ac5bd420c3",
   "artifacts/report/tables/audit.md": "9255f6d09f1e305fe346848ee994b4893d8fd1fae989b0d0a2e781d7f51ed5e1",
   "artifacts/report/tables/corpus-agents.md": "e88b443e37fea01c142f495ad93b7376a393825c792d39e26a9101d194c5b5a0",
@@ -33,7 +33,7 @@
   "artifacts/report/tables/e3-pairs.md": "5ee277d8731736bf7ebedde784f8d4425a7dac588d74c3aaa77ed009e475e6aa",
   "artifacts/report/tables/e3.md": "8cf80b4dab86fe74cbe0f5a3cfb17a058ca6fa28fda22d8f1fccc97dba485102",
   "artifacts/report/tables/e4.md": "5bd01a103a9ecaeede4a639772f2ce31f3a41b20b732494b683cc1fdba12deee",
-  "artifacts/report/tables/readme-headline.md": "87cf86680aa8296fc9f71c7eafb4ddda48261da7349952c3b77453ddf73f0410"
+  "artifacts/report/tables/readme-headline.md": "3d9c10e2e2b4fbdc9f1ca0c15cedd7b4ade7395187f7ce38cc8b87ddebe74cae"
  },
  "numbers": "artifacts/report/numbers.json",
  "tables": [

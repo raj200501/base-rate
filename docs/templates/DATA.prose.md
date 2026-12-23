@@ -208,7 +208,7 @@ string, so that copies can be found and filtered out of training data:
 
 Raj Kashikar maintains the corpus. Any changed or withdrawn claim gets a dated entry in
 CORRECTIONS.md, and the git history records every rebuild. tools/build_corpus.py rebuilds
-the shards from the raw runs; `make reproduce` re-runs every analysis from the banked
+the shards from the raw runs; `make reproduce` re-runs the E2 to E4 analyses from the banked
 shards and scores and checks that nothing changes.
 
 ## References

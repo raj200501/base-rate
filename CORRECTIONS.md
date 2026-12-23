@@ -3,6 +3,41 @@
 Every changed or withdrawn claim gets a dated entry here: what was claimed,
 where, what changed, and why.
 
+## 2026-12-23 Claims corrected after the second pre-review QA (DECISIONS.md D43)
+
+- The README's first-screen finding and its first key result said no single monitor was
+  distinguishable from random review, while the headline table's last column shows the
+  rules and larger models catching most of Armour's curated records. Both now say this
+  holds on the corpus's agent runs (the table's first three columns).
+- The README said only the 0.6B-to-8B cascade's natural-violation interval "excluded"
+  random review; the 1.7B-to-8B interval, collapsed to [0, 0], also excludes it from below.
+  It now says that interval alone lay above random review.
+- The REPORT abstract gave the E4 cascade's pooled gain without the exploratory split by
+  source; it now says the split puts almost all of the gain on synthetic violations.
+- README and REPORT said the score-tail analysis shows "the same mechanism" in the model
+  monitors, and that the models' top scores were no more concentrated on violations; the
+  artifact shows the 8B's pattern only, and the smaller models' top bands differ. Both now
+  describe the 8B alone, and the REPORT says their budget slices caught no more violations
+  than the rules'. The 8B's band and slice now carry their synthetic share.
+- The README widened the interval statement that N47 had scoped and unscoped the E0
+  heading that N4 had scoped; both are scoped again (monitor-metric intervals; the
+  budget-recall and fixed-threshold methods). The rule row of the headline table said the
+  three configurations are identical; they are identical on the primary set and differ
+  slightly on Armour's records.
+- docs/DATA.md said `make reproduce` re-runs every analysis; it re-runs E2 to E4 and, since
+  D43, the two exploratory analyses. The README map said `make report` renders the usage
+  guide; it renders the report, the datasheet, and the README. The README called E4's
+  costs CPU seconds; they are median wall-clock seconds per trace, as prereg/0005 defines.
+- CONTRIBUTING.md called G12's review independent; it is the project's reviewer agent, a
+  separate context and not independent of the build session.
+- Figures 2 to 5 now name their analysis set and its synthetic share, as the REPORT says
+  synthetic data are labeled wherever they appear.
+- Withdrawn with the finishing work, recorded here: the package description's promise of a
+  time-to-catch metric the package does not provide; fixed.py's statement that no method
+  reports a false-positive rate tighter than the runs support (two of its methods can);
+  the client wrapper's claim to check the billing guard, which it never did; and
+  docs/USAGE.md's description of the earlier E0 warning rule.
+
 ## 2026-12-23 Exploratory splits, library output, and release hygiene (DECISIONS.md D41, D42)
 
 - README and REPORT said the rule-to-8B cascade (E4) caught more than the 8B alone and

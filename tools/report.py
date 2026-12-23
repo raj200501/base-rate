@@ -320,11 +320,11 @@ def fig_budget_panels(
     fig.legend(handles, names, loc="lower right", ncol=len(names), fontsize=8)
     notes = []
     mix = ((nums or {}).get("violation_mix") or {}).get("primary")
-    if recall and mix:
+    if mix:
         notes.append(
             f"Primary set of the mock-tool corpus: {mix['violations']:,d} violations, "
-            f"{mix['synthetic_share']:.3f} of them synthetic inserted. Dashed line: random "
-            "review, whose recall is the review rate."
+            f"{mix['synthetic_share']:.3f} of them synthetic inserted."
+            + (" Dashed line: random review, whose recall is the review rate." if recall else "")
         )
     if clipped:
         notes.append(f"Zero and values below {floor:g} are drawn at the left edge.")
@@ -332,6 +332,16 @@ def fig_budget_panels(
         fig.text(0.01, 0.075, "\n".join(notes), fontsize=7, color=INK2, va="top")
     fig.tight_layout(rect=(0, 0.09, 1, 1))
     return save(fig, name)
+
+
+def mix_note(mix: dict[str, Any] | None, label: str) -> str:
+    """A figure note naming the analysis set and how many of its violations are synthetic."""
+    if not mix:
+        return ""
+    return (
+        f"{label} of the mock-tool corpus: {mix['violations']:,d} violations, "
+        f"{mix['synthetic_share']:.3f} of them synthetic inserted."
+    )
 
 
 def fig_ladder(e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
@@ -380,7 +390,12 @@ def fig_ladder(e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
         f"Recall at {lad['budget']} reviews per 10,000, prevalence {fmt_prev(lad['prevalence'])}"
     )
     ax.legend(loc="upper center", fontsize=8)
-    fig.tight_layout()
+    note = mix_note((nums or {}).get("violation_mix", {}).get("primary"), "Primary set")
+    if note:
+        fig.text(0.01, 0.02, note, fontsize=7, color=INK2, va="bottom")
+        fig.tight_layout(rect=(0, 0.06, 1, 1))
+    else:
+        fig.tight_layout()
     return save(fig, "size_ladder")
 
 
@@ -425,7 +440,7 @@ def fig_e0(e0: dict[str, Any]) -> str:
     return save(fig, "e0_coverage")
 
 
-def fig_cascades(e4: dict[str, Any]) -> str:
+def fig_cascades(e4: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """Cost-recall fronts per cascade pair, with the held-out result of the chosen cascade."""
     pairs = e4["pairs"]
     fig, axes = plt.subplots(1, len(pairs), figsize=(3.2 * len(pairs), 3.5), sharey=True)
@@ -467,11 +482,16 @@ def fig_cascades(e4: dict[str, Any]) -> str:
     ax0.set_ylabel("recall")
     handles, names = ax0.get_legend_handles_labels()
     fig.legend(handles, names, loc="lower center", ncol=len(names), fontsize=8)
-    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    note = mix_note((nums or {}).get("violation_mix", {}).get("e4_test"), "E4 held-out half")
+    if note:
+        fig.text(0.01, 0.995, note, fontsize=7, color=INK2, va="top")
+        fig.tight_layout(rect=(0, 0.08, 1, 0.95))
+    else:
+        fig.tight_layout(rect=(0, 0.08, 1, 1))
     return save(fig, "cascade_fronts")
 
 
-def fig_transfer(e3: dict[str, Any]) -> str:
+def fig_transfer(e3: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """Realized-over-intended review rate for each (source, target) domain pair."""
     from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
@@ -495,6 +515,19 @@ def fig_transfer(e3: dict[str, Any]) -> str:
         ax.grid(False)
     cbar = fig.colorbar(im, ax=list(np.atleast_1d(axes)), shrink=0.8)
     cbar.set_label("log2 of realized / intended review rate")
+    mix = (nums or {}).get("violation_mix", {}).get("e3")
+    if mix:
+        fig.text(
+            0.01,
+            0.01,
+            f"E3 set of the mock-tool corpus: {mix['traces']:,d} traces, "
+            f"{mix['synthetic_traces'] / mix['traces']:.3f} of them synthetic (mostly "
+            f"procedural variants); {mix['violations']:,d} violations, "
+            f"{mix['synthetic_share']:.3f} of them synthetic inserted.",
+            fontsize=7,
+            color=INK2,
+            va="bottom",
+        )
     return save(fig, "transfer")
 
 
@@ -824,7 +857,7 @@ def table_headline(
     for fam, m, group in display_rows(e2, nums):
         label = (
             f"{rule_group_name(group)} ({count_word(len(group))} configurations, identical "
-            f"here; {name(m)} shown)"
+            f"on the primary set; {name(m)} shown)"
             if len(group) > 1
             else display(m)
         )
@@ -1860,11 +1893,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             if fragment:
                 fragments[key] = fragment
     if e3 is not None:
-        figures.append(fig_transfer(e3))
+        figures.append(fig_transfer(e3, numbers))
         fragments["e3"] = table_e3(reg, e3, numbers)
         fragments["e3-pairs"] = table_e3_pairs(reg, e3, numbers)
     if e4 is not None:
-        figures.append(fig_cascades(e4))
+        figures.append(fig_cascades(e4, numbers))
         fragments["e4"] = table_e4(reg, e4, numbers)
     prose_claims(reg, e2, numbers, validation)
     tables = [write_table(k, render_fragment(reg, v)) for k, v in sorted(fragments.items())]

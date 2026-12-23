@@ -36,7 +36,9 @@ If the change touches results or the documents, also run `make report`, commit
 the files it regenerates with your change, and check that `make claimcheck`,
 `make freshness`, and `make reproduce` pass. `make ship-check` checks the whole
 definition of done (docs/BUILD_BRIEF.md section 6) on a fresh clone; one of its
-gates needs an independent review of the exact commit, so it fails on a new
-commit until that review is banked.
+gates (G12) needs a SHIP review by the project's reviewer agent (a separate context, not
+independent of the build session) of HEAD, or of an ancestor that differs from HEAD only in
+STATUS.md, docs/LOG.md, and artifacts/review/, so it fails on a new commit until that
+review is banked.
 
 Report security problems as SECURITY.md describes, not in a public issue.

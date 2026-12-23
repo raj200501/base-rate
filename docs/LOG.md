@@ -173,3 +173,24 @@ Iteration history moved out of STATUS.md. Newest last.
 - The day's one review (2a611f4) returned REVIEW: SHIP with no blocking issue and one new
   non-blocking id, N59, logged with the reviewer's new evidence on N15, N21, N29, and N48.
 
+## 2026-11-25 Goal turn 14 (finish on main)
+
+- Raj asked to finish on main (D39): the README reported the certification-calculator
+  validation (N59), its Status section was condensed, and a Next item listed the stretch
+  goals. make ci passed on a fresh clone and main was fast-forwarded to c110144. The fast
+  ship-check was 13/14 (G12: README changed since the review of 2a611f4).
+
+## 2026-12-23 Goal turn 15 (finishing loop)
+
+- Raj asked the session to keep improving the repository with as many agents as needed, to
+  commit as him, and to finalize main (D40). A read-only audit by six agents found 49
+  issues. Four agents in separate worktrees fixed the high-value ones (D41, D42): the
+  library's E0 support check and false-positive-rate output, the demo from a wheel, a public
+  API and CLI help, a shorter README with a random-review reference row and columns by
+  violation source, exploratory splits of E4 and of the score tail, and release hygiene.
+- The exploratory split showed the E4 cascade's gain came almost entirely from synthetic
+  violations; the score-tail analysis showed the 8B ranks violations well overall but its
+  top band holds far more benign runs than the budget reviews.
+- A second pre-review QA (four agents) found no blocking issue and 42 non-blocking ones,
+  fixed or logged as N68 to N76 (D43). The release version is set before the review.
+

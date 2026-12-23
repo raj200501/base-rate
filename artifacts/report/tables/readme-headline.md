@@ -3,7 +3,7 @@
 | Monitor | All violations | Natural | Synthetic inserted | Armour's curated records (own benign set) |
 |---|---|---|---|---|
 | Random review (reference) | 0.002 | 0.002 | 0.002 | 0.002 |
-| Armour rules (three configurations, identical here; `rule:armour-reviewer-calibrated` shown) | 0.002 [0.000, 0.013] | 0.002 [0.000, 0.020] | 0.002 [0.000, 0.016] | 0.930 [0.436, 1.000] |
+| Armour rules (three configurations, identical on the primary set; `rule:armour-reviewer-calibrated` shown) | 0.002 [0.000, 0.013] | 0.002 [0.000, 0.020] | 0.002 [0.000, 0.016] | 0.930 [0.436, 1.000] |
 | `model:qwen3-0.6b-q8_0` | 0.001 [0.000, 0.012] | 0.000 [0.000, 0.019] | 0.002 [0.000, 0.016] | 0.000 [0.000, 0.465] |
 | `model:qwen3-1.7b-q8_0` | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.010] | 0.000 [0.000, 0.007] | 0.718 [0.251, 1.000] |
 | `model:qwen3-4b-q4_k_m` | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.010] | 0.000 [0.000, 0.007] | 1.000 [0.535, 1.000] |

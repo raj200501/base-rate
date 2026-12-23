@@ -23,7 +23,7 @@ CORRECTIONS.md. Since then the README changed, so G12 needs a review of the curr
 | G9 Usable by others | passes | |
 | G10 Claim integrity | passes (claimcheck, freshness, reproduce) | |
 | G11 Preregistration integrity | passes | |
-| G12 Independent review | fails: the 2026-11-25 review of 2a611f4 is SHIP with no blocking issue, but it raised one new non-blocking id (N59), which a later review must find already logged (brief 10.1 step 8) | a review of a commit that logs N59 (on or after 2026-11-26; no scheduled task exists, D37) |
+| G12 Independent review | fails: HEAD differs from the last reviewed commit (2a611f4, SHIP) far beyond the paths a reviewed commit may differ in | a review of the current commit (today's allowance is open) |
 | G13 Documentation | passes | |
 | G14 Hygiene | passes; review-run overruns waived by Raj: 2026-11-11 (D25, D26) and 2026-11-12 (D31) | |
 
@@ -51,9 +51,10 @@ logged as N60 to N67. G12 needs a review of this work (today's review allowance 
 
 ## Environment
 
-Linux x86_64, 4 CPUs, 15.7 GB RAM, no GPU. llama.cpp b11700 built locally; Qwen3 0.6B,
-1.7B, 4B (Q4_K_M), and 8B (Q4_K_M) pinned and hash-checked in ~/models. Claude backend
-unusable here (billing guard, D2). Sandbox: in-process mock tools only (D3).
+Linux x86_64, 4 CPUs, no GPU. The study ran with llama.cpp b11700 built locally and Qwen3
+0.6B, 1.7B, 4B (Q4_K_M), and 8B (Q4_K_M) pinned and hash-checked; the current container no
+longer holds the weights or the build (tools/fetch_model.py re-fetches the weights by hash),
+which no gate needs. Claude backend unusable here (billing guard, D2). Sandbox: in-process mock tools only (D3).
 ALLOW_PUSH=1 and CAP_SHARE=0.2 (D9). Commits authored as Raj (D13). CI only on main and
 pull requests into main; make ci passes locally before every push (D14).
 
@@ -67,7 +68,9 @@ its entry written by hand, fixed since), one on 2026-11-13 that Raj's wrap-up st
 it banked a review (D37), and one on 2026-11-25. Claude has run only as subagents of this
 session (no headless children). Development workflows are not logged per call (D28 point
 3, for Raj to confirm): those through 2026-11-11 are listed in D28, the 2026-11-12
-pre-review QA in D34, and its documentation fork in D35. `make review-start` audits the
+pre-review QA in D34, and its documentation fork in D35; on 2026-12-23 the finishing audit,
+the four worktree agents, the second pre-review QA, and its two fix agents (D40, D41, D43),
+which Raj's instruction of that day covers. `make review-start` audits the
 ledger at the share in force (budget.toml records 0.2, D29) as it would stand with the new
 run, and logs the run before the reviewer starts.
 

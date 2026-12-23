@@ -943,7 +943,8 @@ L 703.052573 278.976175
    </g>
   </g>
   <g id="text_23">
-   <text style="font-size: 7px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="7.2" y="327.662906" transform="rotate(-0 7.2 327.662906)">Zero and values below 1e-05 are drawn at the left edge.</text>
+   <text style="font-size: 7px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(7.2 327.662906)">Primary set of the mock-tool corpus: 1,045 violations, 0.591 of them synthetic inserted.</text>
+   <text style="font-size: 7px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(7.2 335.501375)">Zero and values below 1e-05 are drawn at the left edge.</text>
   </g>
   <g id="legend_1">
    <g id="line2d_70">

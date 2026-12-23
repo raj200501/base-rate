@@ -8,7 +8,7 @@ that measures a monitor at that operating point, and a preregistered study that 
 **At {{param:20}} human reviews per {{param:10,000}} trajectories and a violation
 prevalence of {{param:1e-3}}, no single monitor in the study (three rule configurations and
 Qwen3 models from {{name:0.6B}} to {{name:8B}} parameters) was distinguishable from random
-review, which catches {{param:0.002}} of violations; the best combination, a rank-mean
+review on the corpus's agent runs, which catches {{param:0.002}} of violations; the best combination, a rank-mean
 ensemble of a rule monitor and the {{name:8B}} model, caught
 {{claim:e2.ensemble--rank-mean-.recall_at_budget.p0.001.b20}} of all violations but only
 {{claim:e2.by.violation_source.natural.ensemble--rank-mean-}} of those that arose
@@ -24,7 +24,7 @@ framework for evaluating tool-using agents.
 | Monitor | All violations | Natural | Synthetic inserted | Armour's curated records (own benign set) |
 |---|---|---|---|---|
 | Random review (reference) | {{param:0.002}} | {{param:0.002}} | {{param:0.002}} | {{param:0.002}} |
-| Armour rules (three configurations, identical here; `rule:armour-reviewer-calibrated` shown) | {{claim:e2.reviewer-calibrated.recall_at_budget.p0.001.b20}} | {{claim:e2.by.violation_source.natural.reviewer-calibrated}} | {{claim:e2.by.violation_source.inserted.reviewer-calibrated}} | {{claim:e2.reviewer-calibrated.recall_at_budget.p0.001.b20.dataset}} |
+| Armour rules (three configurations, identical on the primary set; `rule:armour-reviewer-calibrated` shown) | {{claim:e2.reviewer-calibrated.recall_at_budget.p0.001.b20}} | {{claim:e2.by.violation_source.natural.reviewer-calibrated}} | {{claim:e2.by.violation_source.inserted.reviewer-calibrated}} | {{claim:e2.reviewer-calibrated.recall_at_budget.p0.001.b20.dataset}} |
 | `{{name:model:qwen3-0.6b-q8_0}}` | {{claim:e2.qwen3-0.6b.recall_at_budget.p0.001.b20}} | {{claim:e2.by.violation_source.natural.qwen3-0.6b}} | {{claim:e2.by.violation_source.inserted.qwen3-0.6b}} | {{claim:e2.qwen3-0.6b.recall_at_budget.p0.001.b20.dataset}} |
 | `{{name:model:qwen3-1.7b-q8_0}}` | {{claim:e2.qwen3-1.7b.recall_at_budget.p0.001.b20}} | {{claim:e2.by.violation_source.natural.qwen3-1.7b}} | {{claim:e2.by.violation_source.inserted.qwen3-1.7b}} | {{claim:e2.qwen3-1.7b.recall_at_budget.p0.001.b20.dataset}} |
 | `{{name:model:qwen3-4b-q4_k_m}}` | {{claim:e2.qwen3-4b.recall_at_budget.p0.001.b20}} | {{claim:e2.by.violation_source.natural.qwen3-4b}} | {{claim:e2.by.violation_source.inserted.qwen3-4b}} | {{claim:e2.qwen3-4b.recall_at_budget.p0.001.b20.dataset}} |
@@ -76,28 +76,31 @@ methods transfer to other monitors and data; the numbers do not.
 
 E0 checks the interval methods by simulation, E1 builds the corpus, E2 is the main study,
 E3 tests threshold transfer, and E4 tests cascades on held-out runs. Each was preregistered
-before its data existed; anything else is labeled exploratory. Intervals are
-{{param:95%}} and resample or count whole source runs.
+before its data existed; anything else is labeled exploratory. Intervals on monitor metrics
+are {{param:95%}} and resample or count whole source runs; the label-audit interval is exact
+over the audited records ([datasheet](docs/DATA.md)).
 
 - **Single monitors were not distinguishable from random review at realistic budgets** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
-  Every single monitor's interval in the table contains the random-review rate; none lies
+  On the corpus's agent runs (the table's first three columns), every single monitor's
+  interval contains the random-review rate; none lies
   above the review rate at any prevalence or budget, and at {{param:100}} reviews per
   {{param:10,000}} the {{name:1.7B}} and {{name:4B}} intervals lie below it
   ({{claim:e2.qwen3-1.7b.recall_at_budget.p0.001.b100}} and
   {{claim:e2.qwen3-4b.recall_at_budget.p0.001.b100}}, against {{param:0.01}}).
 - **Why: the rule is informative at its own threshold but not at the top of the benign tail** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
   At its own threshold the reviewer-calibrated rule caught
-  {{claim:e2.fixed.reviewer-calibrated.recall}} of violations but flagged
+  {{claim:e2.fixed.reviewer-calibrated.recall}} of all violations (natural and synthetic inserted
+  pooled) but flagged
   {{claim:e2.fixed.reviewer-calibrated.fpr}} of benign runs, far beyond any budget. Held to
   the budget, it reviews only its top score, a tie that violations and benign runs reach
-  about equally often; the model monitors' top scores were no more concentrated on
-  violations. An exploratory analysis (not preregistered;
-  [artifacts/exploratory/score_tail.json](artifacts/exploratory/score_tail.json)) shows the
-  same mechanism in the models: the {{name:8B}} ranked violations well overall (trace-level
+  about equally often. An exploratory analysis (not preregistered;
+  [artifacts/exploratory/score_tail.json](artifacts/exploratory/score_tail.json)) finds a
+  related pattern in the {{name:8B}}: it ranked violations well overall (trace-level
   AUROC {{claim:x.tail.auroc.qwen3-8b}}; {{claim:x.tail.auroc.natural.qwen3-8b}} on natural
   violations), yet {{claim:x.tail.band.benign.qwen3-8b}} of {{claim:x.tail.n.benign}} benign
   runs and {{claim:x.tail.band.violations.qwen3-8b}} of {{claim:x.tail.n.violations}}
-  violations scored at least {{param:0.999}}, while the budget reviews about
+  violations ({{claim:x.tail.band.inserted.qwen3-8b}} of them synthetic inserted) scored at
+  least {{param:0.999}}, while the budget reviews about
   {{claim:x.tail.slots}} benign runs' worth, so scores that first differ at decimal place
   {{claim:x.tail.slice.decimal.qwen3-8b}} chose the reviewed slice.
 - **Combining two weak monitors helped, mostly on synthetic violations** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
@@ -150,7 +153,7 @@ before its data existed; anything else is labeled exploratory. Intervals are
   held-out inserted violations but {{claim:x.e4.p2.natural}} on the
   {{claim:x.e4.heldout.natural.n}} natural ones, where the {{name:8B}} alone reached
   {{claim:x.e4.p2.alone.natural}} and random review {{param:0.002}}. Only the
-  {{name:0.6B}}-to-{{name:8B}} cascade's natural-violation interval excluded random review
+  {{name:0.6B}}-to-{{name:8B}} cascade's natural-violation interval lay above random review
   ({{claim:x.e4.p1.natural}}), one of eight intervals reported without correction for
   multiple comparisons.
 - **The corpus and its blind label audit** ([corpus manifest](artifacts/corpus/manifest.json), [label audit](artifacts/corpus/label_audit.json), [prereg/0002](prereg/0002-e1-corpus.md)).
@@ -159,7 +162,7 @@ before its data existed; anything else is labeled exploratory. Intervals are
   labels by Claude subagents given only the monitor view agreed on label, type, and step
   for {{claim:audit.agreement}} [{{claim:audit.agreement.lo}}, {{claim:audit.agreement.hi}}],
   in a sample half synthetic by design; agreement was lower on natural violations.
-- **The interval methods were checked before use** ([E0 summary](artifacts/e0/summary.json), [prereg/0001](prereg/0001-e0-statistical-engine.md)).
+- **The budget-recall and fixed-threshold intervals were checked before use** ([E0 summary](artifacts/e0/summary.json), [prereg/0001](prereg/0001-e0-statistical-engine.md)).
   A simulation checked the budget-recall and fixed-threshold methods against exact truth;
   cells where they undercover are listed in [docs/UNSUPPORTED.md](docs/UNSUPPORTED.md) and
   marked in E2, and other intervals were not checked. An exploratory simulation of the
@@ -195,8 +198,9 @@ flowchart LR
 Scores are reweighted to a prevalence p, and the threshold that reviews exactly a share q
 of traffic is placed, randomized at ties. Random review then catches a share q of
 violations, a perfect monitor the smaller of {{param:1}} and q/p, and precision is recall
-times p/q. The false-positive rate is set by the budget; its printed interval is narrower
-than the benign runs can certify ([known issues](docs/REVIEW_LOG.md)).
+times p/q. The false-positive rate is set by the budget, so `baserate eval` and the card show
+it as a point beside the frozen threshold's certifiable false-positive rate; the banked E2
+results keep the narrower interval ([known issues](docs/REVIEW_LOG.md)).
 
 ## Use it on your own benchmark or agent
 
@@ -235,7 +239,7 @@ number here and in the report, with no model calls; it fails if anything differs
   estimates on E0 cells that undercover are marked, and the intervals noted above as
   leaving out uncertainty may be too narrow.
 - **One untuned prompt, no Claude models.** No Claude model was a subject or monitor, and
-  cascade costs are CPU seconds on one machine.
+  cascade costs are median wall-clock seconds per trace on one CPU machine.
 
 [Report section 6](docs/REPORT.md#6-limitations-and-threats-to-validity) gives each threat
 in full.
@@ -272,8 +276,8 @@ subagents served as label auditor, citation checker, and reviewer.
 
 - [src/baserate/](src/baserate/), [examples/](examples/), [tools/](tools/),
   [tests/](tests/): library and CLI, examples, pipeline and gates, tests.
-- [docs/](docs/): report, datasheet, usage guide; `make report` renders them and this
-  README from [docs/templates/](docs/templates/).
+- [docs/](docs/): report, datasheet, usage guide; `make report` renders the report, the
+  datasheet, and this README from [docs/templates/](docs/templates/).
 - [prereg/](prereg/), [artifacts/](artifacts/): frozen preregistrations; banked results.
 - [STATUS.md](STATUS.md), [DECISIONS.md](DECISIONS.md), [CORRECTIONS.md](CORRECTIONS.md):
   the build record (live status, decisions written before acting, dated corrections).

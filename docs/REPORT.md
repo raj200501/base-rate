@@ -36,7 +36,8 @@ kept the review load within a factor of two of the budget in only
 0.196 for the 0.6B model. On held-out data a
 cascade from a rule filter to the 8B model caught more than the 8B alone
 at a fraction of its compute, in a descriptive comparison that pools natural and synthetic
-inserted violations.
+inserted violations; an exploratory split by source puts almost all of the gain on the
+synthetic ones.
 
 ## 1. Introduction
 
@@ -412,21 +413,21 @@ recall 0.143 [0.122, 0.165] and false-positive rate
 highest scores. For a rule monitor those form a tie at its maximum score, which a violation
 is about as likely as a benign run to receive, so randomizing within the tie returns the
 review rate. The model monitors
-read one frozen prompt and return the probability-weighted digit; on this corpus their top
-scores were no more concentrated on violations than the rules', at every size, and at
+read one frozen prompt and return the probability-weighted digit; on this corpus their budget
+slices caught no more violations than the rules', at every size, and at
 100 reviews the 1.7B and 4B fell below random review
 (0.000 [0.000, 0.004] and
 0.002 [0.000, 0.009], against 0.01). The three rule
 configurations give all 3,418 primary-set trajectories the
 same score (0 differ), so their rows differ only by
 bootstrap noise. An exploratory analysis (not preregistered;
-artifacts/exploratory/score_tail.json) shows the same mechanism for the model monitors:
-the 8B ranked violations well overall (trace-level AUROC
-0.834 [0.821, 0.846]), but 252 benign runs
+artifacts/exploratory/score_tail.json) finds a related pattern in the 8B: it ranked
+violations well overall (trace-level AUROC 0.834 [0.821, 0.846];
+0.760 [0.741, 0.780] on natural violations), but 252 benign runs
 scored at least 0.999, and its budget slice held
 5 benign runs and
-3 violations whose scores first differed at decimal
-place 8.
+3 violations (2
+synthetic inserted) whose scores first differed at decimal place 8.
 
 *Rule monitors at the fixed threshold 0.2, cluster-aware exact intervals (95%). Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
@@ -579,7 +580,8 @@ test recalls pool natural and synthetic inserted violations. An exploratory spli
 (not preregistered; artifacts/exploratory/e4_by_source.json; same split, rules, estimator,
 and intervals) puts nearly all of this cascade's gain on inserted violations
 (0.100 [0.064, 0.139], against 0.006 [0.000, 0.018] on natural ones, where the
-8B alone reached 0.005 [0.000, 0.030]). The cascade from the 0.6B to the 8B model reached 0.063
+8B alone reached 0.005 [0.000, 0.030]; one of eight by-source cascade
+intervals, none corrected for multiple comparisons). The cascade from the 0.6B to the 8B model reached 0.063
 [0.010, 0.132], while the one from the 1.7B
 to the 8B model reached only 0.002 [0.000,
 0.006], below the 8B alone. These comparisons with the
@@ -671,8 +673,11 @@ have dropped Armour's benign records, which its preregistration includes; the co
 corrected to follow the preregistration (DECISIONS.md D22).
 
 **Monitors.** The model monitors share one frozen, untuned prompt and one scoring rule, so
-the size ladder compares sizes at one prompt, not each model at its best. The ensemble and
-the cascade are the preregistered pairs only.
+the size ladder compares sizes at one prompt, not each model at its best. Size and
+quantization change together (Q8_0 for the 0.6B and 1.7B,
+Q4_K_M for the 4B and 8B), and the 1.7B and 4B
+also scored runs their own weights generated. The ensemble and the cascade are the
+preregistered pairs only.
 
 **Cost and time.** E4's compute cost is the median wall-clock seconds per scored trace on
 this machine, as prereg/0005 defines it; on other hardware or through an API the costs,

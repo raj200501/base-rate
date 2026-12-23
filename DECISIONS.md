@@ -662,3 +662,25 @@ Recorded with the merge of the four worktrees (D41), before the next review.
    tagged. Tags are local only and never pushed (10.1 step 11), so the session does not
    recreate historical tags; v1.0 is set at the next 14/14 and Raj may push it.
 
+## D43 (2026-12-23) Release order, visibility, and what D42 records
+
+1. Release version. Brief 10.6 allows no commit after the full ship-check, and v1.0 must tag
+   the commit that passed 14/14. So the release version (1.0.0) and CITATION.cff's
+   date-released are set in a commit before `make review-start`, and the reviewed,
+   ship-checked commit carries them (review N65; docs/PLAN.md and STATUS.md follow). If the
+   review or the ship-check fails, the date is corrected when the release moves.
+2. Visibility. Raj made the repository public; his message of 2026-11-11 said that main held
+   the release and that the repository was public. The session never changes visibility
+   (brief 10.1 step 11). The .gitignore and SECURITY.md changes of D41 follow from it.
+3. D42 points 1 and 2 record choices the worktree agents made inside the work D41
+   authorized (the one-half outside-range threshold, the exploratory seed and band levels);
+   they were written down with the merge, after the code. D42 point 4 is a deviation found
+   late, like D36. D41's worktree agents committed their own work on separate branches,
+   which D10's file-ownership rule allowed because no two edited the same file; the main
+   session merged them.
+4. The library snaps an off-grid prevalence or budget to the nearest E0 grid point on a log
+   scale before applying prereg/0001's closest-design rule; prereg/0001 fixes only the
+   design. Every banked E2 call is on the grid, so no result depends on the extension.
+5. `make reproduce` also re-runs the two exploratory analyses and compares their output with
+   the banked files, so a hand-edited exploratory number fails it (second pre-review QA).
+

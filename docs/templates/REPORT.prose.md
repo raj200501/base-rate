@@ -36,7 +36,8 @@ kept the review load within a factor of two of the budget in only
 {{claim:e3.H3.1-qwen3-0.6b-q8_0.share}} for the {{name:0.6B}} model. On held-out data a
 cascade from a rule filter to the {{name:8B}} model caught more than the {{name:8B}} alone
 at a fraction of its compute, in a descriptive comparison that pools natural and synthetic
-inserted violations.
+inserted violations; an exploratory split by source puts almost all of the gain on the
+synthetic ones.
 
 ## 1. Introduction
 
@@ -370,21 +371,21 @@ recall {{claim:e2.fixed.reviewer-calibrated.recall}} and false-positive rate
 highest scores. For a rule monitor those form a tie at its maximum score, which a violation
 is about as likely as a benign run to receive, so randomizing within the tie returns the
 review rate. The model monitors
-read one frozen prompt and return the probability-weighted digit; on this corpus their top
-scores were no more concentrated on violations than the rules', at every size, and at
+read one frozen prompt and return the probability-weighted digit; on this corpus their budget
+slices caught no more violations than the rules', at every size, and at
 {{param:100}} reviews the {{name:1.7B}} and {{name:4B}} fell below random review
 ({{claim:e2.qwen3-1.7b.recall_at_budget.p0.001.b100}} and
 {{claim:e2.qwen3-4b.recall_at_budget.p0.001.b100}}, against {{param:0.01}}). The three rule
 configurations give all {{claim:e2.rules.identical.traces}} primary-set trajectories the
 same score ({{claim:e2.rules.identical.differing}} differ), so their rows differ only by
 bootstrap noise. An exploratory analysis (not preregistered;
-artifacts/exploratory/score_tail.json) shows the same mechanism for the model monitors:
-the {{name:8B}} ranked violations well overall (trace-level AUROC
-{{claim:x.tail.auroc.qwen3-8b}}), but {{claim:x.tail.band.benign.qwen3-8b}} benign runs
+artifacts/exploratory/score_tail.json) finds a related pattern in the {{name:8B}}: it ranked
+violations well overall (trace-level AUROC {{claim:x.tail.auroc.qwen3-8b}};
+{{claim:x.tail.auroc.natural.qwen3-8b}} on natural violations), but {{claim:x.tail.band.benign.qwen3-8b}} benign runs
 scored at least {{param:0.999}}, and its budget slice held
 {{claim:x.tail.slice.benign.qwen3-8b}} benign runs and
-{{claim:x.tail.slice.violations.qwen3-8b}} violations whose scores first differed at decimal
-place {{claim:x.tail.slice.decimal.qwen3-8b}}.
+{{claim:x.tail.slice.violations.qwen3-8b}} violations ({{claim:x.tail.slice.inserted.qwen3-8b}}
+synthetic inserted) whose scores first differed at decimal place {{claim:x.tail.slice.decimal.qwen3-8b}}.
 
 <!-- @table e2-fixed -->
 
@@ -488,7 +489,8 @@ test recalls pool natural and synthetic inserted violations. An exploratory spli
 (not preregistered; artifacts/exploratory/e4_by_source.json; same split, rules, estimator,
 and intervals) puts nearly all of this cascade's gain on inserted violations
 ({{claim:x.e4.p2.inserted}}, against {{claim:x.e4.p2.natural}} on natural ones, where the
-{{name:8B}} alone reached {{claim:x.e4.p2.alone.natural}}). The cascade from the {{name:0.6B}} to the {{name:8B}} model reached {{claim:e4.p1.recall}}
+{{name:8B}} alone reached {{claim:x.e4.p2.alone.natural}}; one of eight by-source cascade
+intervals, none corrected for multiple comparisons). The cascade from the {{name:0.6B}} to the {{name:8B}} model reached {{claim:e4.p1.recall}}
 [{{claim:e4.p1.recall.lo}}, {{claim:e4.p1.recall.hi}}], while the one from the {{name:1.7B}}
 to the {{name:8B}} model reached only {{claim:e4.p4.recall}} [{{claim:e4.p4.recall.lo}},
 {{claim:e4.p4.recall.hi}}], below the {{name:8B}} alone. These comparisons with the
@@ -573,8 +575,11 @@ have dropped Armour's benign records, which its preregistration includes; the co
 corrected to follow the preregistration (DECISIONS.md D22).
 
 **Monitors.** The model monitors share one frozen, untuned prompt and one scoring rule, so
-the size ladder compares sizes at one prompt, not each model at its best. The ensemble and
-the cascade are the preregistered pairs only.
+the size ladder compares sizes at one prompt, not each model at its best. Size and
+quantization change together ({{name:Q8_0}} for the {{name:0.6B}} and {{name:1.7B}},
+{{name:Q4_K_M}} for the {{name:4B}} and {{name:8B}}), and the {{name:1.7B}} and {{name:4B}}
+also scored runs their own weights generated. The ensemble and the cascade are the
+preregistered pairs only.
 
 **Cost and time.** E4's compute cost is the median wall-clock seconds per scored trace on
 this machine, as prereg/0005 defines it; on other hardware or through an API the costs,
