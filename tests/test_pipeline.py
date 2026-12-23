@@ -12,6 +12,7 @@ import gzip
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -511,8 +512,27 @@ def _git(root: Path, *args: str) -> None:
     )
 
 
+def _bank_exploratory(root: Path) -> None:
+    """Bank both exploratory artifacts as the repository does: each script at its defaults."""
+    env = {**os.environ, "BASERATE_ROOT": str(root), "BASERATE_NO_MODEL_CALLS": "1"}
+    for script in ("explore_e4_by_source.py", "explore_tail.py"):
+        run = subprocess.run(
+            [sys.executable, str(REPO / "tools" / script)],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert run.returncode == 0, (script, run.stderr[-2000:])
+    assert sorted(p.name for p in (root / "artifacts" / "exploratory").iterdir()) == [
+        "e4_by_source.json",
+        "score_tail.json",
+    ]
+
+
 def _check_reproduce(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """make reproduce passes on the banked tree and fails on each kind of drift."""
+    _bank_exploratory(root)
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "bank")
@@ -532,16 +552,29 @@ def _check_reproduce(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     rpd.check_report(problems)
     assert any("old-table.md" in p for p in problems), problems
     _git(root, "checkout", "-q", "--", ".")
-    # a hand-edited banked estimate does not recompute
+    # a hand-edited banked estimate does not recompute, and neither does a hand-edited
+    # exploratory number; the exploratory scripts read the re-run E2 and E4 results, so the
+    # edited E2 estimate does not reach them and each drift is reported on its own
     path = root / "artifacts" / "e2" / "results.json"
     banked = path.read_text()
     res = json.loads(banked)
     res["estimates"][0]["estimate"] += 0.001
     path.write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
+    xpath = root / "artifacts" / "exploratory" / "score_tail.json"
+    xbanked = xpath.read_text()
+    art = json.loads(xbanked)
+    art["monitors"][0]["auroc"]["all"]["ci_high"] -= 0.001
+    xpath.write_text(json.dumps(art, indent=1, sort_keys=True) + "\n")
     problems: list[str] = []
-    assert rpd.check_analyses(problems) == 3
-    assert any(p.startswith("e2: recomputed results differ") for p in problems), problems
+    assert rpd.check_analyses(problems) == 3 + 2  # E2 to E4, then both exploratory analyses
+    assert len(problems) == 2, problems
+    assert problems[0].startswith("e2: recomputed results differ"), problems
+    assert problems[1] == (
+        "score_tail: recomputed results differ from the banked ones at "
+        ".monitors[0].auroc.all.ci_high"
+    )
     path.write_text(banked)
+    xpath.write_text(xbanked)
     # a prose source edited without rebuilding the report: the rebuilt documents differ
     prose = root / "docs" / "templates" / "README.prose.md"
     prose.write_text(prose.read_text() + "\nOne more sentence.\n")
