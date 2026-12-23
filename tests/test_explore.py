@@ -410,6 +410,25 @@ def test_e4_by_source_refuses_a_changed_config(root: Path, monkeypatch: pytest.M
         ex.analyze_e4()
 
 
+def test_e4_by_source_rows_of_one_monitor_share_the_estimate_not_the_seed(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A monitor in two pairs is evaluated alone on the same held-out half, with a seed of
+    each row's own; the caveat says so and puts equal bounds down to discreteness."""
+    ex = _load("explore_e4_by_source", monkeypatch, root)
+    art = ex.analyze_e4()
+    # model:cheap is stage 1 of p1 and p3; model:big is stage 2 of p1 and p2
+    for role, monitor in (("stage1_alone", "model:cheap"), ("stage2_alone", "model:big")):
+        for source in ex.SUBSETS:
+            rows = _rows(art, role=role, monitor=monitor, source=source)
+            assert len(rows) == 2, (role, source)
+            assert len({(r["recall"], r["n_pos"], r["n_neg"]) for r in rows}) == 1
+            assert len({r["seed"] for r in rows}) == 2
+    (caveat,) = [c for c in art["caveats"] if "seed" in c]
+    assert "own seed" in caveat and "point estimate" in caveat
+    assert "discrete" in caveat and "can differ" in caveat
+
+
 def test_held_out_aligns_sources_with_the_split(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
