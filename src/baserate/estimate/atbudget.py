@@ -18,10 +18,18 @@ false-positive rate there, and attaches an interval by one of these methods:
   combined with exact Clopper-Pearson bounds on the violation sample at the
   extreme thresholds; each of the four tails spends a quarter of ``alpha``.
 
-Precision and the false-positive rate at an exact flag rate are monotone
-functions of recall, so their intervals map from the recall interval.
+Precision and the false-positive rate of the budget policy (review exactly
+``flag_rate`` of live traffic) are monotone functions of recall, so their
+intervals map from the recall interval. That false-positive rate is set by the
+budget up to ``prevalence * recall``: its interval is narrow by construction
+and is not a certified false-positive rate. A deployment that freezes the
+estimated threshold instead gets the rate in
+:attr:`BudgetEstimate.fpr_frozen`, with exact bounds over independent benign
+clusters.
+
 Statistical support for each method was validated by simulation (experiment
-E0); calls in a configuration where E0 found under-coverage emit
+E0); calls that the rule of prereg 0001 matches to a configuration where E0
+found under-coverage, or that lie outside what E0 tested, emit
 :class:`UnsupportedCellWarning` (see :mod:`baserate.estimate.support`).
 """
 
@@ -86,7 +94,31 @@ class Interval:
 
 @dataclass(frozen=True)
 class BudgetEstimate:
-    """Recall, precision, and false-positive rate at a review budget."""
+    """Recall, precision, and false-positive rate at a review budget.
+
+    Attributes:
+        point: The operating point (threshold, tie fraction, point estimates).
+        recall: Recall with its interval.
+        precision: Precision with the interval implied by the recall interval.
+        fpr: False-positive rate of the budget policy, which reviews exactly
+            ``flag_rate`` of live traffic: ``(flag_rate - prevalence * recall)
+            / (1 - prevalence)``. It is set by the budget, so its interval
+            (implied by the recall interval) is narrow by construction and is
+            not a certified false-positive rate.
+        n_neg: Benign traces.
+        n_pos: Violation traces.
+        n_neg_clusters: Independent benign clusters.
+        n_pos_clusters: Independent violation clusters.
+        warnings: E0 cells (and notes) from :func:`baserate.estimate.support.check`.
+        fpr_frozen: False-positive rate of the frozen rule "flag when score
+            >= ``point.threshold``", with exact ``cluster_cp`` bounds over
+            independent benign clusters (a cluster counts as a false positive
+            if any of its traces is flagged). Ties at the threshold count as
+            flagged, so it is conservative. None when benign sampling weights
+            are given.
+        frozen_fp_clusters: Benign clusters with a trace at or above the
+            threshold, or None with benign weights.
+    """
 
     point: OperatingPoint
     recall: Interval
@@ -97,6 +129,8 @@ class BudgetEstimate:
     n_neg_clusters: int
     n_pos_clusters: int
     warnings: tuple[str, ...] = field(default=())
+    fpr_frozen: Interval | None = None
+    frozen_fp_clusters: int | None = None
 
 
 TAIL_FACTOR = 5.0
@@ -193,7 +227,13 @@ def recall_at_budget(
     rng: np.random.Generator | None = None,
     warn: bool = True,
 ) -> BudgetEstimate:
-    """Estimate recall, precision, and FPR at a review budget with an interval.
+    """Recall, precision, and FPR at a budget; without clusters each trace is its own run.
+
+    Pass ``neg_clusters`` and ``pos_clusters`` (the source run of each trace)
+    whenever traces share source runs: without them every trace counts as an
+    independent run and the intervals are too narrow. From a
+    :class:`baserate.scores.ScoreSet`, :func:`baserate.card.evaluate` passes the
+    clusters and weights for you.
 
     Args:
         neg: Benign scores.
@@ -201,23 +241,34 @@ def recall_at_budget(
         prevalence: Deployment prevalence of violations, in (0, 1).
         flag_rate: Fraction of all traffic reviewed, in (0, 1].
         method: One of :data:`BUDGET_METHODS`.
-        alpha: Total miss probability of the two-sided interval.
+        alpha: Total miss probability of the two-sided interval, in (0, 1).
         neg_clusters: Source-run label per benign trace (None: independent).
         pos_clusters: Source-run label per violation trace (None: independent).
         neg_weights: Optional sampling weights for benign traces.
         pos_weights: Optional sampling weights for violation traces.
-        reps: Resamples for the resampling methods.
+        reps: Resamples for the resampling methods (at least 1).
         rng: Random generator (seeded for reproducibility); default seed 0.
         warn: Emit :class:`UnsupportedCellWarning` for configurations E0 did
-            not support.
+            not support or did not test.
 
     Returns:
         The estimate with intervals for recall, precision, and FPR.
+
+    Raises:
+        ValueError: On an unknown method, an empty score array, ``alpha``
+            outside (0, 1), ``reps`` below 1 for a resampling method, or a
+            prevalence or flag rate out of range.
     """
     if method not in BUDGET_METHODS:
         raise ValueError(f"method must be one of {BUDGET_METHODS}")
+    if not 0.0 < alpha < 1.0:
+        raise ValueError("alpha must be in (0, 1)")
+    if method in RESAMPLING_METHODS and reps < 1:
+        raise ValueError(f"reps must be at least 1 for the {method} method")
     neg_a = np.asarray(neg, dtype=np.float64).ravel()
     pos_a = np.asarray(pos, dtype=np.float64).ravel()
+    if neg_a.size == 0 or pos_a.size == 0:
+        raise ValueError("need at least one benign and one violation score")
     gen = rng if rng is not None else np.random.default_rng(0)
     neg_idx = cluster_index(neg_clusters, neg_a.size)
     pos_idx = cluster_index(pos_clusters, pos_a.size)
@@ -271,8 +322,33 @@ def recall_at_budget(
     rec = Interval(r, lo, hi, method, alpha)
     prec_lo, prec_hi = precision_from_recall([lo, hi], prevalence, flag_rate)
     fpr_lo, fpr_hi = fpr_from_recall([hi, lo], prevalence, flag_rate)
+    fpr_frozen: Interval | None = None
+    frozen_fp: int | None = None
+    if neg_weights is None:
+        flags = neg_a >= point.threshold
+        any_flag = np.zeros(n_neg_c, dtype=bool)
+        all_flag = np.ones(n_neg_c, dtype=bool)
+        np.logical_or.at(any_flag, neg_idx, flags)
+        np.logical_and.at(all_flag, neg_idx, flags)
+        frozen_fp = int(any_flag.sum())
+        f_lo, _ = intervals.clopper_pearson(int(all_flag.sum()), n_neg_c, alpha / 2, "lower")
+        _, f_hi = intervals.clopper_pearson(frozen_fp, n_neg_c, alpha / 2, "upper")
+        rate = float(flags.mean())
+        fpr_frozen = Interval(
+            rate, min(float(f_lo), rate), max(float(f_hi), rate), "cluster_cp", alpha
+        )
     found = (
-        support.check(method, prevalence, flag_rate, neg_a.size, pos_a.size, n_neg_c < neg_a.size)
+        support.check(
+            method,
+            prevalence,
+            flag_rate,
+            neg_a.size,
+            pos_a.size,
+            n_neg_c < neg_a.size,
+            n_neg_clusters=n_neg_c,
+            n_pos_clusters=n_pos_c,
+            alpha=alpha,
+        )
         if warn
         else ()
     )
@@ -293,4 +369,6 @@ def recall_at_budget(
         n_neg_clusters=n_neg_c,
         n_pos_clusters=n_pos_c,
         warnings=found,
+        fpr_frozen=fpr_frozen,
+        frozen_fp_clusters=frozen_fp,
     )

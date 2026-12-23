@@ -43,7 +43,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from baserate import __version__
+from baserate import __version__, _links
 from baserate.certify import more_runs_fpr
 from baserate.estimate import (
     BUDGET_METHODS,
@@ -52,6 +52,7 @@ from baserate.estimate import (
     fixed_threshold,
     flag_rate_from_budget,
     recall_at_budget,
+    support,
 )
 from baserate.estimate.intervals import clopper_pearson, zero_event_upper
 from baserate.scores import ScoreSet
@@ -762,10 +763,13 @@ def build_card(
 
 
 def e0_cell_text(warned: Sequence[str], method: str) -> str:
-    """The E0 support entry of a budget-table row."""
+    """The E0 support entry of a budget-table row, in plain words."""
     if not warned:
         return "no warning"
-    return f"{method} under-covered in E0 cell {', '.join(warned)} (docs/UNSUPPORTED.md)"
+    text = "; ".join(support.describe(w, method) for w in warned)
+    if any(w not in support.NOTES for w in warned):
+        text += f" ({_links.UNSUPPORTED})"
+    return text
 
 
 def render_markdown(card: Card) -> str:

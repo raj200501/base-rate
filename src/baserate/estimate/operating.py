@@ -67,7 +67,10 @@ def _validate(prevalence: float, flag_rate: float) -> None:
     if not 0.0 < prevalence < 1.0:
         raise ValueError("prevalence must be in (0, 1)")
     if not 0.0 < flag_rate <= 1.0:
-        raise ValueError("flag_rate must be in (0, 1]")
+        raise ValueError(
+            "flag_rate must be in (0, 1]: a fraction of all traffic (for a budget in "
+            "reviews per 10,000, use flag_rate_from_budget)"
+        )
 
 
 def _levels(neg: FloatArray, pos: FloatArray) -> _Levels:

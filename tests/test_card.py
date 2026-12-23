@@ -103,7 +103,8 @@ def test_budget_rows_match_recall_at_budget() -> None:
         assert (row.n_neg, row.n_pos) == (est.n_neg, est.n_pos)
         assert (row.n_neg_clusters, row.n_pos_clusters) == (40, 15)
         assert row.threshold == est.point.threshold
-        assert row.warnings == ()
+        assert row.warnings == est.warnings
+        assert support.OUTSIDE_BENIGN in row.warnings  # 40 benign runs: far below E0
 
 
 def test_budget_rows_do_not_depend_on_other_rows() -> None:
@@ -136,27 +137,39 @@ def test_budget_table_rejects_unknown_method() -> None:
         budget_table(_clustered(), method="nope")
 
 
-def test_e0_warnings_land_on_the_row(monkeypatch: pytest.MonkeyPatch) -> None:
-    cells = (
+def _fake_grid(cell: str) -> support.Grid:
+    """A one-design E0 grid that matches the scores of :func:`_clustered`."""
+    return support.parse_grid(
         {
-            "id": "cellA",
-            "estimator": "composite",
-            "prevalence": 1e-3,
-            "flag_rate": 0.002,
-            "n_neg": 120,
-            "n_pos": 30,
-            "clustered": True,
-        },
+            "schema": support.SCHEMA,
+            "alpha": 0.05,
+            "grid": {
+                "estimators": ["budget_recall:composite"],
+                "prevalences": [1e-3],
+                "budgets_per_10k": [20],
+                "score_distributions": ["d"],
+            },
+            "designs": {"c": {"neg_clusters": 40, "neg_cluster_size": 3, "n_pos": 15}},
+            "cells": [{"id": cell, "coverage": 0.5}],
+        }
     )
-    monkeypatch.setattr(support, "_cells", lambda: cells)
+
+
+def test_e0_warnings_land_on_the_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    cell = "budget_recall:composite|d|c|p0.001|b20"
+    monkeypatch.setattr(support, "load_grid", lambda: _fake_grid(cell))
     with warnings.catch_warnings():
         warnings.simplefilter("error", UnsupportedCellWarning)
         rows = budget_table(_clustered(), prevalences=[1e-3], budgets=[20], reps=100)
-    assert rows[0].warnings == ("cellA",)
+    assert rows[0].warnings == (cell, support.CLUSTERED_VIOLATIONS)
     c = build_card(_clustered(), "m", prevalences=[1e-3], budgets=[20], reps=100)
     md = render_markdown(c)
-    assert "composite under-covered in E0 cell cellA (docs/UNSUPPORTED.md)" in md
-    assert json.loads(render_json(c))["budget_table"][0]["e0_unsupported_cells"] == ["cellA"]
+    assert f"composite under-covered in E0 cell {cell}" in md
+    assert support.note_text(support.CLUSTERED_VIOLATIONS) in md
+    assert json.loads(render_json(c))["budget_table"][0]["e0_unsupported_cells"] == [
+        cell,
+        support.CLUSTERED_VIOLATIONS,
+    ]
 
 
 def test_summary_counts_and_fpr_floor() -> None:

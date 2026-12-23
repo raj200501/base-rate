@@ -111,7 +111,8 @@ def test_eval_table(capsys: Capture) -> None:
     assert len(rows) == 4
     assert rows[0].split()[:2] == ["0.001", "5"]
     assert f"{s.n_neg} ({s.n_neg_clusters})" in rows[0]
-    assert "WARNING" not in out
+    # 8 benign and 7 violation clusters are far below every E0 design
+    assert support.note_text(support.OUTSIDE_BENIGN) in out
     assert "E0 support data:" in out
     assert "clusters (source runs) are the independent units" in out
 
@@ -147,18 +148,22 @@ def test_eval_json_matches_library(capsys: Capture) -> None:
 def test_eval_prints_e0_warning_beside_the_row(
     capsys: Capture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    cells = (
+    cell = "budget_recall:plugin_cp|d|c|p0.001|b20"
+    grid = support.parse_grid(
         {
-            "id": "cellZ",
-            "estimator": "plugin_cp",
-            "prevalence": 1e-3,
-            "flag_rate": 0.002,
-            "n_neg": 100,
-            "n_pos": 100,
-            "clustered": True,
-        },
+            "schema": support.SCHEMA,
+            "alpha": 0.05,
+            "grid": {
+                "estimators": ["budget_recall:plugin_cp"],
+                "prevalences": [1e-3],
+                "budgets_per_10k": [20],
+                "score_distributions": ["d"],
+            },
+            "designs": {"c": {"neg_clusters": 8, "neg_cluster_size": 17, "n_pos": 7}},
+            "cells": [{"id": cell, "coverage": 0.5}],
+        }
     )
-    monkeypatch.setattr(support, "_cells", lambda: cells)
+    monkeypatch.setattr(support, "load_grid", lambda: grid)
     code, out, _ = run(
         ["eval", MONITOR, "--prevalence", "1e-3", "--budget", "20", "--method", "plugin_cp"],
         capsys,
@@ -166,7 +171,7 @@ def test_eval_prints_e0_warning_beside_the_row(
     assert code == 0
     row = out.splitlines()[-1]
     assert row.startswith("0.001")
-    assert "WARNING: plugin_cp under-covered in E0 cell cellZ" in row
+    assert f"WARNING: plugin_cp under-covered in E0 cell {cell}" in row
     assert "this method treats traces as independent" in out
 
 

@@ -257,6 +257,64 @@ def test_unknown_method_rejected() -> None:
         recall_at_budget([0.1], [0.2], 0.1, 0.1, method="magic")
 
 
+@pytest.mark.parametrize(
+    ("neg", "pos", "kwargs", "message"),
+    [
+        ([0.1, 0.2], [], {}, "need at least one benign and one violation score"),
+        ([], [0.9], {}, "need at least one benign and one violation score"),
+        ([0.1, 0.2], [0.9], {"alpha": 5.0}, r"alpha must be in \(0, 1\)"),
+        ([0.1, 0.2], [0.9], {"alpha": 0.0}, r"alpha must be in \(0, 1\)"),
+        ([0.1, 0.2], [0.9], {"reps": 0}, "reps must be at least 1"),
+        ([0.1, 0.2], [0.9], {"flag_rate": 20.0}, "flag_rate_from_budget"),
+    ],
+)
+def test_recall_at_budget_rejects_invalid_input(
+    neg: list[float], pos: list[float], kwargs: dict[str, float], message: str
+) -> None:
+    args: dict[str, object] = {"prevalence": 1e-3, "flag_rate": 0.002, **kwargs}
+    with pytest.raises(ValueError, match=message):
+        recall_at_budget(neg, pos, warn=False, **args)  # type: ignore[arg-type]  # mixed kwargs on purpose
+
+
+def test_plugin_methods_ignore_reps() -> None:
+    est = recall_at_budget([0.1, 0.2, 0.3], [0.9], 1e-3, 0.5, "plugin_cp", reps=0, warn=False)
+    assert est.recall.estimate == 1.0
+
+
+def test_frozen_threshold_fpr_counts_benign_clusters() -> None:
+    rng = np.random.default_rng(15)
+    neg_c = np.repeat([f"n{i}" for i in range(300)], 4)
+    neg, pos = rng.normal(size=neg_c.size), rng.normal(2.5, 1, size=80)
+    est = recall_at_budget(
+        neg, pos, 1e-3, 0.01, "composite", neg_clusters=neg_c, reps=100, warn=False
+    )
+    flags = neg >= est.point.threshold
+    assert est.fpr_frozen == rate_interval(flags, neg_c, "cluster_cp", 0.05)
+    assert est.frozen_fp_clusters == len(set(neg_c[flags].tolist()))
+    assert est.fpr_frozen is not None and est.fpr_frozen.estimate == float(flags.mean())
+    # the budget FPR is unchanged: it follows from the budget and recall
+    assert est.fpr.estimate == est.point.fpr
+    weighted = recall_at_budget(
+        neg, pos, 1e-3, 0.01, "plugin_cp", neg_weights=np.ones(neg.size), warn=False
+    )
+    assert weighted.fpr_frozen is None and weighted.frozen_fp_clusters is None
+    only_pos = recall_at_budget(
+        neg, pos, 1e-3, 0.01, "plugin_cp", pos_weights=np.ones(pos.size), warn=False
+    )
+    assert only_pos.fpr_frozen == rate_interval(neg >= only_pos.point.threshold, None, "cluster_cp")
+
+
+def test_frozen_threshold_fpr_is_at_least_the_budget_fpr_with_ties() -> None:
+    # A rule monitor: ties at the threshold. Flagging every tie (frozen rule) flags
+    # at least as many benign traces as reviewing a share of them (budget rule).
+    neg = np.r_[np.zeros(980), np.full(20, 0.5)]
+    pos = np.r_[np.full(30, 0.5), np.ones(10)]
+    est = recall_at_budget(neg, pos, 1e-2, 0.01, "plugin_cp", warn=False)
+    assert 0.0 < est.point.tie_fraction < 1.0
+    assert est.fpr_frozen is not None
+    assert est.fpr_frozen.estimate >= est.fpr.estimate
+
+
 def test_small_coverage_simulation_for_composite() -> None:
     # A quick sanity check, not the E0 study: the composite interval covers the
     # true recall at a budget in most replicates of a binormal model.
@@ -279,23 +337,29 @@ def test_small_coverage_simulation_for_composite() -> None:
 
 
 def test_unsupported_cells_warn(monkeypatch: pytest.MonkeyPatch) -> None:
-    cells = (
+    cell = "budget_recall:plugin_cp|d|n20000_p500|p0.0001|b5"
+    grid = support.parse_grid(
         {
-            "id": "c1",
-            "estimator": "plugin_cp",
-            "prevalence": 1e-4,
-            "flag_rate": 5e-4,
-            "n_neg": 20000,
-            "n_pos": 500,
-            "clustered": False,
-        },
+            "schema": support.SCHEMA,
+            "alpha": 0.05,
+            "grid": {
+                "estimators": ["budget_recall:plugin_cp", "budget_recall:cluster_bootstrap"],
+                "prevalences": [1e-4],
+                "budgets_per_10k": [5],
+                "score_distributions": ["d"],
+            },
+            "designs": {
+                "n20000_p500": {"neg_clusters": 20000, "neg_cluster_size": 1, "n_pos": 500}
+            },
+            "cells": [{"id": cell, "coverage": 0.7}],
+        }
     )
-    monkeypatch.setattr(support, "_cells", lambda: cells)
+    monkeypatch.setattr(support, "load_grid", lambda: grid)
     rng = np.random.default_rng(10)
     neg, pos = _sample(rng, n0=20000, n1=500)
-    with pytest.warns(UnsupportedCellWarning, match="c1"):
+    with pytest.warns(UnsupportedCellWarning, match="simulated coverage 0.700"):
         est = recall_at_budget(neg, pos, 1e-4, 5e-4, method="plugin_cp")
-    assert est.warnings == ("c1",)
+    assert est.warnings == (cell,)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         quiet = recall_at_budget(neg, pos, 1e-4, 5e-4, method="plugin_cp", warn=False)
