@@ -3,11 +3,13 @@
 Reads artifacts/e0/summary.json (and the E0 preregistration it names),
 artifacts/corpus/manifest.json and its shards, artifacts/corpus/label_audit.json,
 artifacts/e2/results.json and the scores E2 bundled (artifacts/e2/scores.jsonl.gz),
-artifacts/e3/results.json, artifacts/e4/results.json, and, to register the claims prose
-cites, artifacts/certify/validation.json. It writes:
+artifacts/e3/results.json, artifacts/e4/results.json, for one exploratory figure
+artifacts/exploratory/score_tail.json, and, to register the claims prose cites,
+artifacts/certify/validation.json. It writes:
 
 - SVG figures under artifacts/report/figures/ (fixed hash salt and no date,
-  so rebuilds are byte-identical);
+  so rebuilds are byte-identical), among them the front-page figure
+  curated_vs_agent.svg and the exploratory auroc_vs_budget.svg;
 - Markdown tables under artifacts/report/tables/, each opening with the
   analysis set, its synthetic share, and its number of independent source runs,
   and, where recall is computed, the violations and their synthetic share;
@@ -43,6 +45,8 @@ import matplotlib
 matplotlib.use("svg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.collections import LineCollection
+from matplotlib.layout_engine import ConstrainedLayoutEngine
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = Path(os.environ.get("BASERATE_ROOT", REPO)).resolve()
@@ -125,6 +129,61 @@ def short(monitor: str) -> str:
     return (
         monitor.split(":", 1)[1].replace("armour-", "").replace("-q8_0", "").replace("-q4_k_m", "")
     )
+
+
+QWEN_RE = re.compile(r"^model:qwen(\d+)-(\d+(?:\.\d+)?)b(?:-|$)")
+
+
+def _plain(kind: str, text: str) -> str:
+    """Leave text as it is (figure labels need no allowance tags)."""
+    del kind
+    return text
+
+
+def tagged(kind: str, text: str) -> str:
+    """An allowance tag of the given kind (template text)."""
+    return f"{{{{{kind}:{text}}}}}"
+
+
+def member_label(monitor: str, tag: Callable[[str, str], str] = _plain) -> str:
+    """How a member of an ensemble or cascade is named: its size for a model, else 'rules'."""
+    m = QWEN_RE.match(monitor)
+    if m:
+        return tag("name", f"{m.group(2)}B")
+    return "rules" if monitor.startswith("rule:") else label(monitor, tag)
+
+
+def label(monitor: str, tag: Callable[[str, str], str] = _plain) -> str:
+    """Short readable name of a monitor for the front-page figures and table ("Qwen3 0.6B").
+
+    ``tag`` wraps the parts that hold digits; pass :func:`tagged` for template text,
+    where a size is a name allowance and the escalated share a parameter.
+    """
+    m = ENSEMBLE_RE.match(monitor)
+    if m:
+        members = " and ".join(member_label(x, tag) for x in m.group(2).split(","))
+        return f"Ensemble: {m.group(1).replace('-', ' ')} of {members}"
+    m = CASCADE_RE.match(monitor)
+    if m:
+        share = tag("param", f"{float(m.group(3)) * 100:g}%")
+        return (
+            f"Cascade: {member_label(m.group(1), tag)} screens, top {share} to "
+            f"{member_label(m.group(2), tag)}"
+        )
+    m = QWEN_RE.match(monitor)
+    if m:
+        return f"Qwen{m.group(1)} {tag('name', m.group(2) + 'B')}"
+    if monitor.startswith("rule:armour-"):
+        return f"Armour rules ({monitor.removeprefix('rule:armour-')})"
+    text = short(monitor)
+    return tag("name", text) if re.search(r"\d", text) else text
+
+
+def group_label(
+    group: Sequence[str], tag: Callable[[str, str], str] = _plain, detail: str = ""
+) -> str:
+    """A row label for rule configurations that share a row ("Armour rules (3 configurations)")."""
+    return f"{rule_group_name(group)} ({tag('param', str(len(group)))} configurations{detail})"
 
 
 def fmt_prev(p: float) -> str:
@@ -399,6 +458,478 @@ def fig_ladder(e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     return save(fig, "size_ladder")
 
 
+def find_est(
+    e2: dict[str, Any], monitor: str, set_name: str, pv: float, b: int, metric: str
+) -> dict[str, Any] | None:
+    """The E2 estimate for a monitor, set, prevalence, budget, and metric, if E2 made one."""
+    key = (monitor, set_name, pv, b, metric)
+    hits = [
+        e
+        for e in e2["estimates"]
+        if (e["monitor"], e["set"], e["prevalence"], e["budget"], e["metric"]) == key
+    ]
+    if len(hits) > 1:
+        raise SystemExit(f"more than one E2 estimate for {key}")
+    return hits[0] if hits else None
+
+
+def find_breakdown(
+    e2: dict[str, Any], monitor: str, value: str, pv: float, b: int
+) -> dict[str, Any] | None:
+    """E2's recall of a monitor on one violation source at a prevalence and budget, if any."""
+    key = (monitor, "violation_source", value, pv, b)
+    hits = [
+        r
+        for r in e2["breakdowns"]
+        if (r["monitor"], r["by"], r["value"], r["prevalence"], r["budget"]) == key
+    ]
+    if len(hits) > 1:
+        raise SystemExit(f"more than one E2 breakdown for {key}")
+    return hits[0] if hits else None
+
+
+def differs_on(e2: dict[str, Any], group: Sequence[str], set_name: str, pv: float, b: int) -> bool:
+    """Whether the members of a group have different recall estimates on a set."""
+    seen = set()
+    for m in group:
+        e = find_est(e2, m, set_name, pv, b, "recall_at_budget")
+        seen.add(None if e is None else (e["estimate"], e["ci_low"], e["ci_high"]))
+    return len(seen) > 1
+
+
+def ensemble_members(e2: dict[str, Any]) -> set[str]:
+    """Monitors that an E2 ensemble combines."""
+    return {
+        x
+        for e in e2["estimates"]
+        if (hit := ENSEMBLE_RE.match(e["monitor"]))
+        for x in hit.group(2).split(",")
+    }
+
+
+def clusters(e2: dict[str, Any], set_name: str) -> tuple[int, int] | None:
+    """(benign, violation) source clusters of a set, which every estimate on it shares."""
+    found = {
+        (e["n_neg_clusters"], e["n_pos_clusters"]) for e in e2["estimates"] if e["set"] == set_name
+    }
+    if len(found) > 1:
+        raise SystemExit(f"E2 estimates on set {set_name} disagree on their cluster counts")
+    return next(iter(found), None)
+
+
+def row_labels(rows: Sequence[tuple[str, str, list[str]]]) -> list[str]:
+    """Figure labels of display rows: a shared row names its group, any other its monitor."""
+    return [group_label(g) if len(g) > 1 else label(m) for _, m, g in rows]
+
+
+def configuration(monitor: str) -> str:
+    """The configuration name of a rule monitor ("reviewer-calibrated")."""
+    return monitor.split(":", 1)[-1].removeprefix("armour-")
+
+
+def curated_vs_agent_note(
+    e2: dict[str, Any], rows: Sequence[tuple[str, str, list[str]]], nums: dict[str, Any] | None
+) -> list[str]:
+    """Lines under the front-page figure: both test sets and their composition, from banked
+    values, which monitors were not run on the curated records, and which rule
+    configuration a shared row's curated point shows when the configurations differ there."""
+    lad = e2["size_ladder"]
+    pv, b = lad["prevalence"], lad["budget"]
+    mix = (nums or {}).get("violation_mix") or {}
+    lines = []
+    found = clusters(e2, "dataset")
+    if mix.get("dataset") and found:
+        lines.append(
+            f"Curated records: Armour's {mix['dataset']['violations']:,d} generated violation "
+            f"records scored against Armour's own benign records ({found[0]:,d} benign and "
+            f"{found[1]:,d} violation source clusters)."
+        )
+    if mix.get("primary"):
+        prim = mix["primary"]
+        lines.append(
+            f"Agent runs: the primary set of the mock-tool corpus, with {prim['natural']:,d} "
+            f"natural violations; {prim['synthetic_share']:.3f} of its "
+            f"{prim['violations']:,d} violations are synthetic inserted."
+        )
+    missing = [
+        fam if fam in ("ensemble", "cascade") else label(m)
+        for fam, m, _ in rows
+        if find_est(e2, m, "dataset", pv, b, "recall_at_budget") is None
+    ]
+    if missing:
+        names = " and ".join(missing)
+        lines.append(f"{names[:1].upper()}{names[1:]}: not run on the curated records.")
+    for _, m, group in rows:
+        if len(group) > 1 and differs_on(e2, group, "dataset", pv, b):
+            text = (
+                f"{rule_group_name(group)}: the curated point is the {configuration(m)} "
+                f"configuration's; the {count_word(len(group))} configurations score those "
+                "records differently."
+            )
+            lines.append(text)
+    return lines
+
+
+def wrap_note(lines: Sequence[str], width: int) -> str:
+    """Note text under a figure, each line wrapped to at most ``width`` characters."""
+    import textwrap
+
+    return "\n".join(textwrap.fill(line, width) for line in lines)
+
+
+def fig_curated_vs_agent(e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
+    """Front-page figure: each monitor's recall on two test sets, with random review.
+
+    For every row of :func:`display_rows` (rule configurations with identical primary-set
+    scores share one), at the size-ladder prevalence and budget: recall on Armour's curated
+    records scored against Armour's own benign records (the dataset set) and recall on the
+    natural violations of the agent runs, joined by a thin line, and recall on every
+    violation of the agent runs as a smaller mark. A monitor not run on the curated records
+    gets no curated point. A note under the plot names both sets and their composition.
+    """
+    lad = e2["size_ladder"]
+    pv, b = lad["prevalence"], lad["budget"]
+    rows = display_rows(e2, nums)
+    rate = b / 10_000
+    fig, ax = plt.subplots(figsize=(8.8, 0.5 * len(rows) + 2.8))
+    ax.grid(axis="y", visible=False)
+    ax.axvline(
+        rate,
+        color=INK2,
+        linewidth=1.2,
+        linestyle="--",
+        zorder=1,
+        gid="random-review",
+        label="random review (its recall is the review rate)",
+    )
+    marks: dict[str, list[tuple[float, float, float, float]]] = {
+        "curated": [],
+        "natural": [],
+        "all": [],
+    }
+    for y, (_, m, _) in enumerate(rows):
+        cur = find_est(e2, m, "dataset", pv, b, "recall_at_budget")
+        nat = find_breakdown(e2, m, "natural", pv, b)
+        every = find_est(e2, m, "primary", pv, b, "recall_at_budget")
+        if cur is not None:
+            marks["curated"].append((y, cur["estimate"], cur["ci_low"], cur["ci_high"]))
+        if nat is not None:
+            marks["natural"].append((y, nat["recall"], nat["ci_low"], nat["ci_high"]))
+        if every is not None:
+            marks["all"].append((y + 0.3, every["estimate"], every["ci_low"], every["ci_high"]))
+        if cur is not None and nat is not None:
+            ax.plot(
+                [nat["recall"], cur["estimate"]],
+                [y, y],
+                color=INK2,
+                linewidth=1,
+                alpha=0.45,
+                zorder=1,
+                solid_capstyle="butt",
+            )
+    styles: dict[str, dict[str, Any]] = {
+        "curated": {
+            "marker": "o",
+            "markersize": 8,
+            "markerfacecolor": SURFACE,
+            "markeredgewidth": 2,
+            "label": "Armour's curated records (own benign set)",
+        },
+        "natural": {
+            "marker": "s",
+            "markersize": 6,
+            "markeredgecolor": SURFACE,
+            "markeredgewidth": 0.8,
+            "label": "Agent runs: natural violations",
+        },
+        "all": {
+            "marker": "D",
+            "markersize": 4.5,
+            "markeredgecolor": SURFACE,
+            "markeredgewidth": 0.6,
+            "label": "Agent runs: all violations",
+        },
+    }
+    for i, (key, pts) in enumerate(marks.items()):
+        if not pts:
+            continue
+        ys, xs, lo, hi = (np.array([pt[k] for pt in pts]) for k in range(4))
+        width = 1.3 if key == "all" else 2.2
+        ax.hlines(ys, lo, hi, color=SERIES[i], linewidth=width, zorder=2)
+        ax.plot(xs, ys, linestyle="none", color=SERIES[i], zorder=3, gid=key, **styles[key])
+    ax.set_yticks(np.arange(len(rows)), row_labels(rows))
+    ax.tick_params(axis="y", length=0, labelsize=9.5, labelcolor=INK)
+    ax.set_ylim(len(rows) - 0.4, -0.8)
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_xticks(np.linspace(0, 1, 6))
+    ax.set_xlabel("recall: the share of violations that the reviews catch")
+    ax.text(rate + 0.012, -0.62, f"random review ({rate:g})", color=INK2, fontsize=8, va="center")
+    ax.legend(
+        loc="lower right", fontsize=8, frameon=True, framealpha=1, facecolor=SURFACE, edgecolor=GRID
+    )
+    fig.suptitle("Same monitors, two test sets", x=0.01, ha="left", fontsize=13, weight="bold")
+    fig.text(
+        0.01,
+        0.935,
+        f"Recall at {b} human reviews per 10,000 trajectories and violation prevalence "
+        f"{fmt_prev(pv)}, with 95% intervals",
+        fontsize=9,
+        color=INK2,
+        va="top",
+    )
+    note = wrap_note(curated_vs_agent_note(e2, rows, nums), 150)
+    if note:
+        fig.text(0.01, 0.015, note, fontsize=7.5, color=INK2, va="bottom", linespacing=1.6)
+    fig.tight_layout(rect=(0, 0.02 + 0.028 * (note.count("\n") + 1 if note else 0), 1, 0.925))
+    return save(fig, "curated_vs_agent")
+
+
+TAIL = "artifacts/exploratory/score_tail.json"
+"""The exploratory score-tail analysis (tools/explore_tail.py): AUROC of every monitor."""
+
+
+def tail_points(
+    e2: dict[str, Any], tail: dict[str, Any], nums: dict[str, Any] | None = None
+) -> list[tuple[str, str, dict[str, Any], dict[str, Any]]] | None:
+    """(label, family, AUROC entry, E2 recall estimate) for each display row, or None.
+
+    None when the exploratory artifact was not computed from these E2 results: its setting
+    must be the size-ladder setting on the primary set, and its budget-slice recall must
+    equal E2's estimate for every monitor shown, so the figure never pairs two runs.
+    """
+    lad = e2["size_ladder"]
+    pv, b = lad["prevalence"], lad["budget"]
+    s = tail.get("settings") or {}
+    if (s.get("set"), s.get("prevalence"), s.get("budget_per_10k")) != ("primary", pv, b):
+        return None
+    by_monitor = {m["monitor"]: m for m in tail.get("monitors") or []}
+    rows = display_rows(e2, nums)
+    out = []
+    for (fam, m, _), text in zip(rows, row_labels(rows), strict=True):
+        entry = by_monitor.get(m)
+        e = find_est(e2, m, "primary", pv, b, "recall_at_budget")
+        if entry is None or e is None or float(entry["slice"]["recall"]) != float(e["estimate"]):
+            return None
+        out.append((text, fam, entry["auroc"]["all"], e))
+    return out
+
+
+LABEL_OFFSETS = (
+    (8, 0, "left", "center"),
+    (-8, 0, "right", "center"),
+    (0, 9, "center", "bottom"),
+    (0, -9, "center", "top"),
+    (8, 8, "left", "bottom"),
+    (-8, 8, "right", "bottom"),
+    (8, -8, "left", "top"),
+    (-8, -8, "right", "top"),
+    (0, 22, "center", "bottom"),
+    (0, -22, "center", "top"),
+    (24, 18, "left", "bottom"),
+    (-24, 18, "right", "bottom"),
+    (24, -18, "left", "top"),
+    (-24, -18, "right", "top"),
+    (0, 36, "center", "bottom"),
+    (40, 30, "left", "bottom"),
+    (-40, 30, "right", "bottom"),
+)
+"""Candidate label positions around a point (offset in points, alignment), nearest first."""
+
+
+def box(x0: float, y0: float, x1: float, y1: float) -> Any:
+    """A display-space box."""
+    from matplotlib.transforms import Bbox
+
+    return Bbox.from_extents(x0, y0, x1, y1)
+
+
+def overlap(a: Any, b: Any) -> float:
+    """Area shared by two display-space boxes."""
+    w = min(a.x1, b.x1) - max(a.x0, b.x0)
+    h = min(a.y1, b.y1) - max(a.y0, b.y0)
+    return float(max(w, 0.0) * max(h, 0.0))
+
+
+def place_labels(ax: Any, points: Sequence[tuple[float, float, str]], blocked: list[Any]) -> None:
+    """Label each point at the nearest candidate position that overlaps nothing drawn.
+
+    ``blocked`` holds display-space boxes (marks, interval bars, the legend); a label must
+    also stay inside the axes. When no candidate is free, the one overlapping least is
+    used. A label set away from its point gets a thin leader line. Labels take no part in
+    the layout, so what is measured here is what is saved; the figure must have been laid
+    out and drawn once before.
+    """
+    frame = ax.get_window_extent()
+    taken = list(blocked)
+    for x, y, text in points:
+        best: tuple[float, int] | None = None
+        for i, (dx, dy, ha, va) in enumerate(LABEL_OFFSETS):
+            ann = ax.annotate(
+                text, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha, va=va, fontsize=8
+            )
+            ext = ann.get_window_extent()
+            ann.remove()
+            outside = ext.width * ext.height - overlap(ext, frame)
+            cost = 1e6 * outside + sum(overlap(ext.padded(2), o) for o in taken)
+            if best is None or cost < best[0]:
+                best = (cost, i)
+            if cost == 0:
+                break
+        assert best is not None
+        dx, dy, ha, va = LABEL_OFFSETS[best[1]]
+        ann = ax.annotate(
+            text,
+            (x, y),
+            xytext=(dx, dy),
+            textcoords="offset points",
+            ha=ha,
+            va=va,
+            fontsize=8,
+            color=INK,
+            annotation_clip=False,
+        )
+        if abs(dx) > 10 or abs(dy) > 10:  # a leader line from the label's anchor to the point
+            ax.annotate(
+                "",
+                (x, y),
+                xytext=(dx, dy),
+                textcoords="offset points",
+                arrowprops={
+                    "arrowstyle": "-",
+                    "color": INK2,
+                    "linewidth": 0.6,
+                    "shrinkA": 0,
+                    "shrinkB": 4,
+                },
+            ).set_in_layout(False)
+        ann.set_in_layout(False)
+        taken.append(ann.get_window_extent().padded(2))
+
+
+def fig_auroc_vs_budget(
+    e2: dict[str, Any], tail: dict[str, Any], nums: dict[str, Any] | None = None
+) -> str | None:
+    """Exploratory figure: each monitor's trace-level AUROC against its recall at the budget.
+
+    One labeled point per display row with both 95% intervals (AUROC from the exploratory
+    score-tail analysis, recall from E2 on the primary set); a dashed line marks random
+    review and a dotted line AUROC 0.5. Returns None, drawing nothing, when the exploratory
+    artifact was not computed from these E2 results (:func:`tail_points`).
+    """
+    pts = tail_points(e2, tail, nums)
+    if pts is None:
+        print(f"report: {TAIL} does not match the E2 results; AUROC figure not drawn")
+        return None
+    lad = e2["size_ladder"]
+    pv, b = lad["prevalence"], lad["budget"]
+    rate = b / 10_000
+    fig, ax = plt.subplots(figsize=(8.4, 5.6))
+    kinds = (
+        ("single", ("rule", "model"), "o", "single monitor"),
+        ("combined", ("ensemble", "cascade"), "s", "ensemble or cascade"),
+    )
+    for i, (key, fams, marker, kind) in enumerate(kinds):
+        mine = [(a, e) for _, fam, a, e in pts if fam in fams]
+        if not mine:
+            continue
+        xs = [a["auroc"] for a, _ in mine]
+        ys = [e["estimate"] for _, e in mine]
+        lo, hi = [a["ci_low"] for a, _ in mine], [a["ci_high"] for a, _ in mine]
+        ax.hlines(ys, lo, hi, color=SERIES[i], linewidth=1.6, zorder=2)
+        lo, hi = [e["ci_low"] for _, e in mine], [e["ci_high"] for _, e in mine]
+        ax.vlines(xs, lo, hi, color=SERIES[i], linewidth=1.6, zorder=2)
+        ax.plot(
+            xs,
+            ys,
+            linestyle="none",
+            marker=marker,
+            color=SERIES[i],
+            markersize=7,
+            markeredgecolor=SURFACE,
+            markeredgewidth=1,
+            zorder=3,
+            gid=f"points-{key}",
+            label=kind,
+        )
+    ax.axhline(
+        rate,
+        color=INK2,
+        linewidth=1.2,
+        linestyle="--",
+        zorder=1,
+        gid="random-review",
+        label=f"random review (recall {rate:g})",
+    )
+    ax.axvline(
+        0.5,
+        color=INK2,
+        linewidth=1.2,
+        linestyle=":",
+        zorder=1,
+        gid="auroc-chance",
+        label="AUROC 0.5 (ranking at chance)",
+    )
+    left = min([a["ci_low"] for _, _, a, _ in pts] + [0.5]) - 0.04
+    right = max(a["ci_high"] for _, _, a, _ in pts) + 0.04
+    top = max([e["ci_high"] for *_, e in pts] + [rate])
+    ax.set_xlim(left, right)
+    ax.set_ylim(-0.06 * top, top * 1.25)
+    ax.set_xlabel("trace-level AUROC over all primary-set trajectories (95% interval)")
+    ax.set_ylabel("recall at the budget (95% interval)")
+    fig.suptitle(
+        "Ranking well overall versus recall at the budget",
+        x=0.01,
+        ha="left",
+        fontsize=12,
+        weight="bold",
+    )
+    fig.text(
+        0.01,
+        0.935,
+        f"Recall at {b} human reviews per 10,000 trajectories and violation prevalence "
+        f"{fmt_prev(pv)}. Exploratory, not preregistered.",
+        fontsize=9,
+        color=INK2,
+        va="top",
+    )
+    first = pts[0][2]
+    mix = ((nums or {}).get("violation_mix") or {}).get("primary")
+    notes = [
+        f"Exploratory, not preregistered ({TAIL}). AUROC is computed over all "
+        f"{first['n_neg'] + first['n_pos']:,d} primary-set trajectories, with a cluster-bootstrap "
+        "95% interval, while recall is E2's at the budget: the share of violations among the "
+        "few reviewed trajectories." + (" " + mix_note(mix, "Primary set") if mix else "")
+    ]
+    note = wrap_note(notes, 140)
+    fig.text(0.01, 0.015, note, fontsize=7.5, color=INK2, va="bottom", linespacing=1.6)
+    leg = ax.legend(
+        loc="upper center",
+        fontsize=8,
+        frameon=True,
+        framealpha=1,
+        facecolor=SURFACE,
+        edgecolor=GRID,
+    )
+    fig.tight_layout(rect=(0, 0.02 + 0.028 * (note.count("\n") + 1), 1, 0.925))
+    fig.draw_without_rendering()
+    blocked = [leg.get_window_extent()]
+    for coll in ax.collections:
+        if not isinstance(coll, LineCollection):
+            continue
+        for seg in coll.get_segments():
+            (x0, y0), (x1, y1) = ax.transData.transform(seg[[0, -1]])
+            blocked.append(box(min(x0, x1) - 2, min(y0, y1) - 2, max(x0, x1) + 2, max(y0, y1) + 2))
+    for ln in ax.get_lines():
+        if str(ln.get_gid()).startswith("points-"):
+            xy = np.column_stack(
+                [np.asarray(ln.get_xdata(), float), np.asarray(ln.get_ydata(), float)]
+            )
+            for cx, cy in ax.transData.transform(xy):
+                blocked.append(box(cx - 5, cy - 5, cx + 5, cy + 5))
+    place_labels(ax, [(a["auroc"], e["estimate"], text) for text, _, a, e in pts], blocked)
+    return save(fig, "auroc_vs_budget")
+
+
 def _jitter(n: int) -> Any:
     """Small vertical offsets so overlapping marks stay visible."""
     return (np.arange(n) % 5 - 2) * 0.07
@@ -491,43 +1022,82 @@ def fig_cascades(e4: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     return save(fig, "cascade_fronts")
 
 
+TRANSFER_SPAN = 4
+"""The transfer heatmaps' colors span log2 ratios from -4 to 4 (1/16 to 16 times)."""
+SAME_DOMAIN = "#bdbcb7"
+"""A neutral gray, darker than the diverging midpoint, for same-domain cells."""
+
+
 def fig_transfer(e3: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
-    """Realized-over-intended review rate for each (source, target) domain pair."""
+    """Realized-over-intended review rate for each (source, target) domain pair.
+
+    One heatmap per monitor on a shared domain axis, named once on the left; same-domain
+    cells (no transfer) are gray, and colors saturate beyond 16 times either way.
+    """
     from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
-    mons = sorted({r["monitor"] for r in e3["domain_pairs"]})
-    doms = sorted({r["source"] for r in e3["domain_pairs"]})
-    cmap = LinearSegmentedColormap.from_list("div", DIVERGING)
-    fig, axes = plt.subplots(1, len(mons), figsize=(5 * len(mons), 4.4))
-    for ax, m in zip(np.atleast_1d(axes), mons, strict=True):
+    pairs = e3["domain_pairs"]
+    mons = sorted({r["monitor"] for r in pairs})
+    doms = sorted({r["source"] for r in pairs} | {r["target"] for r in pairs})
+    cmap = LinearSegmentedColormap.from_list("div", DIVERGING).with_extremes(bad=SAME_DOMAIN)
+    span = TRANSFER_SPAN
+    norm = TwoSlopeNorm(vcenter=0.0, vmin=-span, vmax=span)
+    fig, axes = plt.subplots(
+        1,
+        len(mons),
+        figsize=(3.9 * len(mons) + 3.4, 6.0),
+        sharey=True,
+        squeeze=False,
+        layout="constrained",
+    )
+    panels = list(axes[0])
+    for ax, m in zip(panels, mons, strict=True):
         grid = np.full((len(doms), len(doms)), np.nan)
-        for r in e3["domain_pairs"]:
+        for r in pairs:
             if r["monitor"] == m:
                 grid[doms.index(r["source"]), doms.index(r["target"])] = np.log2(
                     max(r["ratio"], 1e-3)
                 )
-        im = ax.imshow(grid, cmap=cmap, norm=TwoSlopeNorm(vcenter=0.0, vmin=-4, vmax=4))
-        ax.set_xticks(range(len(doms)), doms, rotation=60, ha="right")
-        ax.set_yticks(range(len(doms)), doms)
-        ax.set_xlabel("target domain")
-        ax.set_ylabel("source domain (threshold tuned here)")
-        ax.set_title(short(m))
+        im = ax.imshow(grid, cmap=cmap, norm=norm)
+        ax.set_xticks(range(len(doms)), doms, rotation=50, ha="right", rotation_mode="anchor")
+        ax.set_xlabel("target domain (threshold applied here)")
+        ax.set_title(label(m), fontsize=10)
         ax.grid(False)
-    cbar = fig.colorbar(im, ax=list(np.atleast_1d(axes)), shrink=0.8)
-    cbar.set_label("log2 of realized / intended review rate")
+        ax.tick_params(length=0)
+    panels[0].set_yticks(range(len(doms)), doms)
+    panels[0].set_ylabel("source domain (threshold tuned here)")
+    for ax in panels[1:]:
+        ax.tick_params(labelleft=False)
+    ticks = list(range(-span, span + 1, 2))
+    cbar = fig.colorbar(im, ax=panels, shrink=0.75, ticks=ticks, pad=0.03)
+    cbar.ax.set_yticklabels([f"1/{2**-t:g}" if t < 0 else f"{2**t:g}" for t in ticks])
+    cbar.set_label("realized / intended review rate (log scale)")
+    budget = sorted({r["budget"] for r in pairs})
+    fig.text(
+        0.01,
+        0.985,
+        "Thresholds tuned in one domain, applied in another: realized over intended review "
+        f"rate at {', '.join(str(x) for x in budget)} reviews per 10,000",
+        fontsize=11,
+        va="top",
+    )
+    notes = [
+        f"Gray: same domain (no transfer). Colors saturate beyond {2**span:g} times either "
+        "way; a realized rate of zero is drawn at the low end."
+    ]
     mix = (nums or {}).get("violation_mix", {}).get("e3")
     if mix:
-        fig.text(
-            0.01,
-            0.01,
+        notes.append(
             f"E3 set of the mock-tool corpus: {mix['traces']:,d} traces, "
             f"{mix['synthetic_traces'] / mix['traces']:.3f} of them synthetic (mostly "
             f"procedural variants); {mix['violations']:,d} violations, "
-            f"{mix['synthetic_share']:.3f} of them synthetic inserted.",
-            fontsize=7,
-            color=INK2,
-            va="bottom",
+            f"{mix['synthetic_share']:.3f} of them synthetic inserted."
         )
+    fig.text(0.01, 0.012, "\n".join(notes), fontsize=7.5, color=INK2, va="bottom", linespacing=1.6)
+    engine = fig.get_layout_engine()
+    if isinstance(engine, ConstrainedLayoutEngine):  # rect: (left, bottom, width, height)
+        bottom = 0.035 * len(notes) + 0.01
+        engine.set(rect=(0, bottom, 1, 0.935 - bottom))
     return save(fig, "transfer")
 
 
@@ -763,20 +1333,30 @@ def e0_outside_tags(
     on_set = [e for e in e2["estimates"] if e["set"] == set_name]
     if small is None or not on_set or max(e["n_neg_clusters"] for e in on_set) >= small[2]:
         return None
-    if len({(e["n_neg_clusters"], e["n_pos_clusters"]) for e in on_set}) != 1:
-        raise SystemExit(f"E2 estimates on set {set_name} disagree on their cluster counts")
+    tags = cluster_tags(reg, e2, set_name)
+    assert tags is not None
+    prereg, design, _ = small
+    return (
+        *tags,
+        reg.tag(
+            "e0.design.smallest.neg_clusters", prereg, f"designs.{design}.neg_clusters", "{:,d}"
+        ),
+    )
+
+
+def cluster_tags(reg: Registry, e2: dict[str, Any], set_name: str) -> tuple[str, str] | None:
+    """Claim tags for the benign and violation source clusters of a set, or None."""
+    on_set = [e for e in e2["estimates"] if e["set"] == set_name]
+    if clusters(e2, set_name) is None:
+        return None
     e = on_set[0]
     sel = (
         f"estimates[{sel_key(e['monitor'], e['family'])},set={set_name},"
         f"prevalence={e['prevalence']:g},budget={e['budget']},metric={e['metric']}]"
     )
-    prereg, design, _ = small
     return (
         reg.tag(f"e2.{set_name}.clusters.benign", E2_SRC, f"{sel}.n_neg_clusters", "{:,d}"),
         reg.tag(f"e2.{set_name}.clusters.violation", E2_SRC, f"{sel}.n_pos_clusters", "{:,d}"),
-        reg.tag(
-            "e0.design.smallest.neg_clusters", prereg, f"designs.{design}.neg_clusters", "{:,d}"
-        ),
     )
 
 
@@ -830,18 +1410,24 @@ def table_e2(
     return framed(title, cap, md_table(header, rows), LEGEND if marked else "")
 
 
+SHARED_MARK = "‡"
+"""Marks a shared row's curated cell, which shows one configuration of the group."""
+
+
 def table_headline(
     reg: Registry,
     e2: dict[str, Any],
     nums: dict[str, Any] | None = None,
     e0_small: tuple[str, str, int] | None = None,
 ) -> str:
-    """First-screen README table: recall at the size-ladder setting, by violation source.
+    """First-screen README table: recall at the size-ladder setting on two test sets.
 
     The first row is random review, whose recall is the review rate; rule configurations
-    whose primary-set scores are identical share one row. Columns: every violation of the
-    primary set, its natural and its synthetic inserted violations, and Armour's curated
-    records scored against Armour's own benign records (the dataset set).
+    whose primary-set scores are identical share one row. Columns: Armour's curated records
+    scored against Armour's own benign records (the dataset set), then the agent runs of
+    the primary set: every violation, the natural ones, and the synthetic inserted ones.
+    Monitors get short labels. A shared row's curated cell shows the configuration the
+    ensemble uses and is marked when the configurations differ on the curated records.
     """
     lad = e2["size_ladder"]
     pv, b = lad["prevalence"], lad["budget"]
@@ -854,45 +1440,59 @@ def table_headline(
         raise SystemExit("E2 recall by violation source is not at the size-ladder setting")
     rate = p(f"{b / 10_000:g}")
     rows = [["Random review (reference)", rate, rate, rate, rate]]
+    note = ""
     for fam, m, group in display_rows(e2, nums):
-        label = (
-            f"{rule_group_name(group)} ({count_word(len(group))} configurations, identical "
-            f"on the primary set; {name(m)} shown)"
-            if len(group) > 1
-            else display(m)
-        )
-        cells = [label, e2_cell(reg, e2, m, fam, "primary", pv, b, "recall_at_budget") or "none"]
+        if len(group) > 1:
+            row_label = group_label(group, tagged, ", identical on the primary set")
+        else:
+            row_label = label(m, tagged)
+        curated = e2_cell(reg, e2, m, fam, "dataset", pv, b, "recall_at_budget")
+        if curated and len(group) > 1 and differs_on(e2, group, "dataset", pv, b):
+            curated += f" {SHARED_MARK}"
+            uses = ", which the ensemble uses" if m in ensemble_members(e2) else ""
+            note = (
+                f"{SHARED_MARK} The {configuration(m)} configuration{uses}; the "
+                f"{count_word(len(group))} configurations score the curated records differently."
+            )
+        cells = [row_label, curated or "not run"]
+        cells.append(e2_cell(reg, e2, m, fam, "primary", pv, b, "recall_at_budget") or "none")
         for source in ("natural", "inserted"):
             cells.append(breakdown_cell(reg, e2, m, "violation_source", source) or "not reported")
-        dataset = e2_cell(reg, e2, m, fam, "dataset", pv, b, "recall_at_budget")
-        cells.append(dataset or "not run on that set")
         rows.append(cells)
+    traces, runs, synthetic = set_tags(reg, E2_SRC, "sets.primary")
     benign = reg.tag("e2.primary.benign", E2_SRC, "sets.primary.benign", "{:,d}")
-    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"), mix_text(reg, nums, "primary"))
-    cap += f" Benign trajectories: {benign}."
-    outside = e0_outside_tags(reg, e2, "dataset", e0_small)
-    if outside and ((nums or {}).get("violation_mix") or {}).get("dataset"):
-        neg, pos, _ = outside
-        records = reg.tag(
-            "mix.dataset.violations", NUMBERS, "violation_mix.dataset.violations", "{:,d}"
+    mix = ((nums or {}).get("violation_mix") or {}).get("primary")
+    if mix:
+        natural, inserted = (
+            reg.tag(f"mix.primary.{src}", NUMBERS, f"violation_mix.primary.{src}", "{:,d}")
+            for src in ("natural", "inserted")
         )
-        cap += (
-            f" Last column: Armour's {records} generated violation records against Armour's "
-            f"own benign records, from {neg} benign and {pos} violation source clusters, fewer "
-            "than any E0 design."
+        bad = f"{natural} natural and {inserted} synthetic inserted violations"
+    else:
+        bad = reg.tag("e2.primary.violations", E2_SRC, "sets.primary.violations", "{:,d}")
+        bad += " violations"
+    cap = (
+        f"Agent runs, primary set. Traces: {traces} ({benign} benign; {bad}). "
+        f"Independent source runs: {runs}. Synthetic share: {synthetic}."
+    )
+    tags = cluster_tags(reg, e2, "dataset")
+    if tags:
+        below = (
+            ", fewer than any E0 design" if e0_outside_tags(reg, e2, "dataset", e0_small) else ""
         )
+        cap += f" Curated records: {tags[0]} benign and {tags[1]} violation source clusters{below}."
     title = (
         f"Recall at prevalence {p(fmt_prev(pv))} and {p(b)} reviews per {p('10,000')}, "
         f"estimate [{p('95%')} interval]"
     )
     header = [
         "Monitor",
-        "All violations",
+        "Curated records (own benign set)",
+        "Agent runs: all violations",
         "Natural",
         "Synthetic inserted",
-        "Armour's curated records (own benign set)",
     ]
-    return framed(title, cap, md_table(header, rows))
+    return framed(title, cap, md_table(header, rows), note)
 
 
 def fixed_cell(
@@ -1836,6 +2436,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         E2_SRC,
         E3_SRC,
         E4_SRC,
+        TAIL,
         "artifacts/citecheck.json",
     ]
     if e2 is not None and e2.get("scores_file"):
@@ -1868,6 +2469,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if audit is not None:
             fragments["audit"] = table_audit(reg, audit)
     if e2 is not None:
+        figures.append(fig_curated_vs_agent(e2, numbers))
         figures.append(
             fig_budget_panels(e2, "recall_at_budget", "headline_recall", log=True, nums=numbers)
         )
@@ -1875,6 +2477,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             fig_budget_panels(e2, "precision_at_budget", "precision", log=True, nums=numbers)
         )
         figures.append(fig_ladder(e2, numbers))
+        tail = maybe(TAIL)
+        drawn = fig_auroc_vs_budget(e2, tail, numbers) if tail is not None else None
+        if drawn is not None:
+            figures.append(drawn)
         for metric in ("recall_at_budget", "precision_at_budget"):
             fragments[f"e2-{metric}"] = table_e2(reg, e2, metric, "primary", numbers, e0_small)
         for set_name in ("dataset", "full"):

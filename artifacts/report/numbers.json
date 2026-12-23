@@ -252,7 +252,8 @@
   "artifacts/e2/results.json": "f925639aaebcf774d91bec2c276da7e01f5f45564dfe77a356a4131bc69caf20",
   "artifacts/e2/scores.jsonl.gz": "394423f85e629949319b4d994928c1fc9e42e82f4d150c27a650e477c11018fb",
   "artifacts/e3/results.json": "6463340b50396d6e794168d460786cba3a12bb97c7b55d7c7cfc5ad1c26c8483",
-  "artifacts/e4/results.json": "9b49f1d0684271f8e8ebbdc1a84baeb2adb585cff099af63242068bfb7c93900"
+  "artifacts/e4/results.json": "9b49f1d0684271f8e8ebbdc1a84baeb2adb585cff099af63242068bfb7c93900",
+  "artifacts/exploratory/score_tail.json": "b963b42248725bdf3ae5cf3936f9902f1d8d6e483cc97af7ed928b5ee9d69474"
  },
  "violation_mix": {
   "dataset": {

@@ -495,11 +495,9 @@ def test_analyses_and_report_run_end_to_end(root: Path, monkeypatch: pytest.Monk
     assert rows["inserted_violation"]["independent_source_runs"] == 2 * 25
     assert corpus["relabeling"]["changed"] == 4
     assert corpus["audit"]["traces"] == 12
-    # ensembles and cascades are spelled out by member (their ids exceed name allowances)
-    assert (
-        "rank mean of `rule:armour-reviewer-calibrated` and `model:qwen3-8b-q4_k_m`"
-        in docs["README.md"]
-    )
+    # the headline table names the ensemble and the cascade by short labels
+    assert "| Ensemble: rank mean of rules and 8B |" in docs["README.md"]
+    assert "| Cascade: 0.6B screens, top 5% to 8B |" in docs["README.md"]
     _check_reproduce(root, monkeypatch)
 
 
@@ -533,6 +531,8 @@ def _bank_exploratory(root: Path) -> None:
 def _check_reproduce(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """make reproduce passes on the banked tree and fails on each kind of drift."""
     _bank_exploratory(root)
+    # the report draws a figure from an exploratory artifact, so rebuild it once they exist
+    assert _load("report", monkeypatch, root).main([]) == 0
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "bank")
