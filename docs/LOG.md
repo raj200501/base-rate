@@ -230,3 +230,8 @@ four are fixed the same day with a CORRECTIONS.md entry, and the SHIP review wai
   above random review, not one), that D44's restored key-results lead-in had no CORRECTIONS
   entry, and smaller issues. All are fixed or logged as N113 to N121 or as updates, in the
   commit that adds this entry; main moves to it by D30's procedure.
+- Main moved from b76324f to 3de481e at 2026-12-23T14:47:01Z, after make ci, claimcheck,
+  and freshness passed on a fresh clone of 3de481e; `make reproduce` passed, the fast
+  ship-check was 13/14 (G12), and GitHub CI passed on it. A screenshot of public main showed the README's diagram
+  clear of GitHub's controls (N121). The session then stopped its loop and scheduled the
+  2026-12-24 review (D45, D47).

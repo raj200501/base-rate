@@ -58,8 +58,9 @@ All are fixed or logged with CORRECTIONS.md entries, and CITATION.cff's release 
 freshness passed on a fresh clone, and GitHub CI passed on it (D46). A final read-only
 check of b76324f (D47) found the restored by-source E4 sentence scoped too widely, D44's
 restored key-results lead-in unrecorded, and smaller issues (N113 to N121); all are fixed
-or logged, and main moves to that commit by the same procedure. The next review is due on
-2026-12-24 (UTC), under the one-review-a-day cap.
+or logged in 3de481e, and main moved to 3de481e at 14:47:01Z by the same procedure. The
+session's loop is stopped; a message to this session at 00:10 UTC on 2026-12-24 runs that
+day's one review and, on SHIP, the brief 10.6 final sequence.
 
 ## Next three actions
 
