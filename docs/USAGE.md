@@ -28,11 +28,13 @@ From a checkout of the repository:
 
 ```
 pip install -e .        # or: uv sync
-baserate --help
+baserate --help         # or: python -m baserate --help
 ```
 
 The only runtime dependencies are NumPy and SciPy. Nothing in this page needs
-the network or a model.
+the network or a model. A wheel built from the repository (`uv build`) also
+carries the offline demo's recorded fixtures, so `baserate demo` works from an
+installed package.
 
 ## The score file
 
@@ -134,13 +136,28 @@ baserate eval SCORES --prevalence P [P ...] --budget B [B ...] \
 ```
 
 For each prevalence and review budget (reviews per 10,000 trajectories), the
-monitor's top-scoring share of traffic is reviewed, and `eval` prints recall
-(the share of violations reviewed), precision (the share of reviews that are
-violations), and the false-positive rate (the share of benign traffic
-reviewed), each with a two-sided interval. Beside each row are the trace and
-cluster counts and any E0 support warning (see
-[What the intervals mean](#what-the-intervals-mean)). `--json` prints the
-same numbers at full precision.
+monitor's top-scoring share of traffic is reviewed, and `eval` prints one row
+with these columns:
+
+- **recall** (the share of violations reviewed) and **precision** (the share
+  of reviews that are violations), each with a two-sided interval;
+- **FPR set by budget**: the share of benign traffic reviewed. Reviewing
+  exactly the budget fixes it up to `prevalence * recall`, so it is a point
+  value with no interval of its own, not a certified false-positive rate;
+- **threshold (ties reviewed)**: the score at which the budget is met, and
+  the share of trajectories at exactly that score that are reviewed;
+- **frozen-threshold FPR**: the false-positive rate of the fixed rule "flag
+  when the score is at least the threshold", with exact bounds over
+  independent benign clusters (`cluster_cp`; ties count as flagged, so it is
+  conservative). This is the rate a claim about a deployed threshold can use;
+- the trace and cluster counts, and the row's **E0 support** (see
+  [What the intervals mean](#what-the-intervals-mean)), spelled out below the
+  table.
+
+Above the table, `eval` repeats the score file's comment lines and its
+synthetic share (when the file has a `synthetic` column), so a result on
+demonstration or synthetic data says so. `--json` prints the same numbers at
+full precision, with notes on what each false-positive rate means.
 
 ### `baserate certify`
 
@@ -193,7 +210,8 @@ picked from it is picked on the same data. Before relying on a rule, choose
 it on one split of source runs and test it on another with
 `baserate.cascade.split_by_run` and `baserate.cascade.validate_holdout`,
 which also give a cluster bootstrap interval for the held-out recall. Weighted
-score files are not supported by the sweep.
+score files are not supported by the sweep. Like `eval`, `cascade` repeats
+the score file's comment lines and synthetic share.
 
 ### `baserate card`
 
@@ -212,7 +230,10 @@ from. `--out` writes the card to a file instead of printing it.
 ### `baserate demo`
 
 Runs the offline demo on recorded Armour fixtures and prints its output. It
-needs no network and makes no model calls.
+needs no network and makes no model calls, and it works from an installed
+package as well as from a checkout. The fixtures are synthetic and recorded
+mock-tool traces: the output demonstrates the method and is not a study
+result.
 
 ## Reading the card
 
@@ -223,25 +244,31 @@ benign clusters could certify even with no false positive at all. Comment
 lines of the score file are repeated here.
 
 **Recall and precision at a review budget.** One row per prevalence (1e-2,
-1e-3, 1e-4) and budget (5, 20, and 100 per 10,000). Read a row as: if
-violations are this common and humans review this many trajectories out of
-10,000, chosen as the monitor's top scores, this share of violations is
-caught (recall), this share of reviews are violations (precision), and this
-share of benign traffic is reviewed (FPR). Two limits follow from the
-budget alone. Write `b = B / 10,000` for the reviewed share. When `b` is below
-the prevalence, recall is at most `b / prevalence`, because there are more
-violations than reviews. Precision is at most `prevalence / b`, so at a
-budget far above the prevalence most reviews are of benign trajectories
-however good the monitor is.
-The last column shows whether the interval method under-covered in a similar
-configuration of experiment E0, and the line under the table says where the
-E0 data come from.
+1e-3, 1e-4) and budget (5, 20, and 100 per 10,000), with the columns that
+`eval` prints. Read a row as: if violations are this common and humans review
+this many trajectories out of 10,000, chosen as the monitor's top scores,
+this share of violations is caught (recall), this share of reviews are
+violations (precision), and this share of benign traffic is reviewed (FPR
+set by budget). That FPR is fixed by the budget, so it carries no interval;
+the frozen-threshold FPR beside it is the false-positive rate of the
+threshold used as a fixed rule, with bounds the independent benign runs can
+certify. Two limits follow from the budget alone. Write `b = B / 10,000` for
+the reviewed share. When `b` is below the prevalence, recall is at most
+`b / prevalence`, because there are more violations than reviews. Precision
+is at most `prevalence / b`, so at a budget far above the prevalence most
+reviews are of benign trajectories however good the monitor is.
+The last column is a short E0 support label: `under-covered (...)` names the
+simulated score distributions for which the interval method fell short at the
+matched E0 configuration, and `outside E0's range` means the data lie outside
+what E0 tested. The bullets under the table spell out each note and failing
+cell and say where the E0 data come from.
 
 **Decision threshold.** When `--threshold` is given: the false-positive rate
 and recall when trajectories scoring at or above it are flagged, with exact
 bounds that count clusters (`cluster_cp`), the number of benign clusters with
 a flagged trajectory, the one-sided upper bound on the false-positive rate
-that counts those clusters, and precision at each prevalence.
+that counts those clusters, precision at each prevalence, and the E0 support
+of these fixed-threshold intervals.
 
 **Certification gap.** For each budget `B`, the false-positive rate that fits
 it, `B / 10,000`, and in plain words how many more independent benign runs
@@ -282,13 +309,25 @@ described below, which `eval` and the card only use when you ask for them.
 - **Certification** uses exact one-sided bounds at `alpha`, the same function
   for planning and for checking, so a plan and the later analysis cannot
   disagree.
-- **E0 support.** Experiment E0 measures, by simulation, how often each
-  method's intervals cover the true value across prevalences, budgets,
-  sample sizes, and score distributions. A configuration where a method
-  under-covered is listed in the package, and `eval` and the card flag any
-  row that matches one. The card states where the E0 data come from; until E0
-  has run, no row can be flagged, which is not evidence that the methods
-  cover.
+- **E0 support.** Experiment E0, the preregistered simulation study
+  (`prereg/0001`), measured how often each method's intervals cover the true
+  value on a grid of three prevalences, three budgets, three sample-size
+  designs, and four score distributions; the package ships that grid and its
+  failing cells. Each row is matched to the grid by the rule E0 froze for the
+  main study: the nearest prevalence and budget on a log scale, and the
+  design with the same benign cluster structure whose sizes are closest on a
+  log scale. A row is flagged `under-covered` if the method failed there for
+  any of the four score distributions, because a real monitor's score
+  distribution is unknown. It is flagged `outside E0's range` when the data
+  have fewer than half the independent benign runs or violations of E0's
+  smallest design, when the prevalence or budget lies beyond the grid, when
+  violation trajectories share source runs (E0 simulated independent
+  violations only), or when the interval level is not the 95% E0 tested;
+  coverage there is unknown, which is not evidence that the methods cover.
+  `baserate.estimate.fixed_threshold` checks its intervals the same way, and
+  the approximate `jeffreys` and `cluster_bootstrap` methods warn when no
+  trajectory, or every one, is flagged, because their intervals are then
+  narrower than exact bounds support.
 
 What the intervals do not cover: label errors, a sample that does not
 represent deployment traffic, a different monitor version or prompt, and a
@@ -297,30 +336,30 @@ assumptions when you report a number.
 
 ## From Python
 
-The command-line tools are thin layers over the library:
+The command-line tools are thin layers over the library. `import baserate`
+lists the entry points by task (`help(baserate)`), and `baserate.evaluate`
+is the place to start: it reads a score file (or takes a `ScoreSet`) and
+passes each trajectory's cluster and any sampling weights for you.
 
 ```python
-import numpy as np
+import baserate
 
-from baserate.card import build_card, render_markdown
-from baserate.certify import more_runs_fpr
-from baserate.estimate import flag_rate_from_budget, recall_at_budget
-from baserate.scores import read_scores
+scores = baserate.read_scores("scores.csv")
+(row,) = baserate.evaluate(scores, prevalence=1e-3, budget=20)
+print(row.recall, row.precision, row.fpr_frozen, row.n_neg_clusters, row.warnings)
 
-scores = read_scores("scores.csv")
-est = recall_at_budget(
-    scores.neg, scores.pos, 1e-3, flag_rate_from_budget(20),
-    neg_clusters=scores.neg_clusters, pos_clusters=scores.pos_clusters,
-    neg_weights=scores.neg_weights, pos_weights=scores.pos_weights,
-    rng=np.random.default_rng(0),
-)
-print(est.recall, est.precision, est.n_neg_clusters, est.warnings)
+card = baserate.build_card(scores, "my-monitor v3", threshold=0.5)
+print(baserate.render_markdown(card))
 
-card = build_card(scores, "my-monitor v3", threshold=0.5)
-print(render_markdown(card))
-
-print(more_runs_fpr(false_positives=0, runs=scores.n_neg_clusters, max_fpr=1e-3))
+print(baserate.more_runs_fpr(false_positives=0, runs=scores.n_neg_clusters, max_fpr=1e-3))
 ```
+
+`evaluate` takes a single prevalence and budget or lists of them and returns
+one row per pair. Intervals print as `estimate [lower, upper]`. With plain
+arrays, call `baserate.recall_at_budget` (budgets go through
+`baserate.flag_rate_from_budget`), and pass `neg_clusters` and `pos_clusters`
+whenever trajectories share source runs: without them every trajectory
+counts as an independent run and the intervals are too narrow.
 
 `examples/` has three runnable scripts that do this on recorded fixtures:
 `examples/evaluate_your_monitor.py`, `examples/certify.py`, and

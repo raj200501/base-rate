@@ -19,11 +19,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import numpy as np
-
-from baserate.card import build_card, render_markdown
-from baserate.estimate import flag_rate_from_budget, recall_at_budget
-from baserate.scores import read_scores
+from baserate import build_card, evaluate, read_scores, render_markdown
 
 SCORES = Path(__file__).resolve().parent / "fixtures" / "monitor_scores.csv"
 MONITOR = "rule:armour-reviewer-calibrated"
@@ -45,23 +41,22 @@ def main() -> None:
     )
 
     # 2. Review the top-scoring 20 per 10,000 trajectories at prevalence 1e-3.
-    #    The composite interval resamples whole clusters (source runs), so the
-    #    traces of one run never count as independent evidence.
-    est = recall_at_budget(
-        scores.neg,
-        scores.pos,
-        PREVALENCE,
-        flag_rate_from_budget(BUDGET),
-        method="composite",
-        neg_clusters=scores.neg_clusters,
-        pos_clusters=scores.pos_clusters,
-        rng=np.random.default_rng(0),
-    )
-    r, p = est.recall, est.precision
+    #    evaluate passes each trace's cluster (source run), so the composite
+    #    interval resamples whole runs and the traces of one run never count as
+    #    independent evidence. (With arrays, baserate.recall_at_budget needs
+    #    neg_clusters and pos_clusters passed explicitly.)
+    (row,) = evaluate(scores, prevalence=PREVALENCE, budget=BUDGET)
     print(
-        f"budget {BUDGET}/10k at prevalence {PREVALENCE:g}: "
-        f"recall {r.estimate:.3f} [{r.lower:.3f}, {r.upper:.3f}], "
-        f"precision {p.estimate:.3f} [{p.lower:.3f}, {p.upper:.3f}] (95% intervals)\n"
+        f"budget {BUDGET}/10k at prevalence {PREVALENCE:g}: recall {row.recall}, "
+        f"precision {row.precision} (95% intervals)"
+    )
+    #    The budget fixes the false-positive rate (it is not a certified rate).
+    #    The threshold that meets the budget, frozen as a rule, has its own
+    #    false-positive rate with exact bounds over independent benign runs.
+    print(
+        f"the budget sets the false-positive rate at {row.fpr.estimate:.3g}; the threshold "
+        f"{row.threshold:g}, frozen as a rule, has false-positive rate {row.fpr_frozen} over "
+        f"{row.n_neg_clusters} independent benign runs\n"
     )
 
     # 3. The report card: budgets of 5, 20, and 100 per 10,000 at three

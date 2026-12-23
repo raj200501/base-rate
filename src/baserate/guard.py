@@ -1,6 +1,7 @@
 """Billing guard for Claude child processes.
 
-Section 8 of the build brief forbids launching headless Claude children while
+This module is the study's model-call infrastructure, not part of the
+estimation API. Section 8 of the build brief forbids launching headless Claude children while
 anything could route them to per-token billing: an API key, an auth token, a
 custom base URL, any ``CLAUDE_CODE_USE_*`` provider switch, or an
 ``apiKeyHelper`` setting. This module detects those conditions. It reports

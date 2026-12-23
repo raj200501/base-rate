@@ -58,8 +58,8 @@ citecheck: ## Validate artifacts/citecheck.json offline; every [@key] cited must
 secrets-scan: ## Scan tracked files and history for secrets
 	python3 tools/secrets_scan.py
 
-budget: ## Show cash_usd and whether every cap was respected
-	$(RUN) baserate budget
+budget: ## Show cash_usd and whether every cap was respected (the study's usage-cap audit)
+	$(RUN) python -m baserate.budget
 
 review: ## Independent review (headless opus, else the reviewer subagent)
 	python3 tools/review.py

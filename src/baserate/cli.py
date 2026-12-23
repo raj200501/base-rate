@@ -9,12 +9,15 @@ Commands:
 - ``cascade``: two-stage cascade sweep and cost-recall Pareto front.
 - ``card``: a monitor report card in Markdown or JSON.
 - ``demo``: the offline demo on recorded fixtures.
-- ``budget``: usage caps and cash spend.
+
+The usage-cap audit of the study's own model calls is not a user command; it
+runs as ``python -m baserate.budget`` (``make budget``).
 
 Score files are described in :mod:`baserate.scores` and docs/USAGE.md.
 Exit codes: 0 on success, 2 on a usage error (bad or missing arguments), 1 on
 a data error (a missing or invalid score file, or data a computation cannot
-use).
+use). The help text (:data:`DESCRIPTION`, :data:`EPILOG`) is plain text,
+because argparse prints it as written.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import argparse
 import json
 import math
 import sys
+import textwrap
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from pathlib import Path
@@ -30,14 +34,20 @@ from typing import Any
 
 import numpy as np
 
-from baserate import __version__, budget
+from baserate import __version__, _links
 from baserate.card import (
     CLUSTER_AWARE_METHODS,
+    E0_DEFINITION,
+    FPR_BUDGET_NOTE,
+    FROZEN_FPR_NOTE,
+    BudgetRow,
     budget_table,
     build_card,
     confidence_text,
-    e0_cell_text,
+    e0_design,
+    e0_label,
     e0_support_source,
+    e0_support_text,
     fmt_interval,
     fmt_prob,
     fmt_small,
@@ -60,13 +70,36 @@ from baserate.certify import (
     zero_miss_runs,
 )
 from baserate.certify.samplesize import DEFAULT_N_MAX
-from baserate.estimate import BUDGET_METHODS, flag_rate_from_budget
+from baserate.estimate import BUDGET_METHODS, flag_rate_from_budget, support
 from baserate.estimate.intervals import zero_event_upper
 from baserate.scores import FORMATS, ScoreFileError, ScoreSet, read_scores
 
 EXIT_OK = 0
 EXIT_DATA = 1
 EXIT_USAGE = 2
+
+DESCRIPTION = (
+    "Evaluate an AI agent monitor at a fixed human-review budget and a rare-violation "
+    "prevalence: recall and precision with intervals that count independent source runs, "
+    "the runs a claim needs, two-stage cascades, and a monitor report card."
+)
+"""Plain-text description of ``baserate --help``."""
+
+EPILOG = f"""score files: CSV or JSON Lines, one row per labeled trace, with trace_id, label
+  (benign or violation), score, and cluster (the trace's independent source run)
+
+exit codes: 0 on success, 1 on a data error (a missing or invalid score file, or
+  data a computation cannot use), 2 on a usage error (bad or missing arguments)
+
+usage guide: {_links.USAGE}
+"""
+"""Plain-text epilog of ``baserate --help``."""
+
+CLUSTER_NOTE = (
+    "cluster_cp, cluster_bootstrap, bayesian_bootstrap, and composite count clusters "
+    "(source runs) as the independent units; plugin_cp, plugin_wilson, and "
+    "plugin_jeffreys treat traces as independent and ignore the threshold's uncertainty"
+)
 
 Handler = Callable[[argparse.Namespace, argparse.ArgumentParser], int]
 
@@ -162,6 +195,51 @@ def _sizes(scores: ScoreSet) -> str:
     )
 
 
+def _data_lines(scores: ScoreSet) -> list[str]:
+    """What the score file says about its data: comment lines and the synthetic share."""
+    out = [f"from the score file: {c}" for c in scores.comments if c]
+    if scores.synthetic_share is not None and scores.n_synthetic is not None:
+        out.append(
+            f"synthetic share: {fmt_prob(scores.synthetic_share)} ({scores.n_synthetic:,} of "
+            f"{scores.n_traces:,} traces are marked synthetic)"
+        )
+    return out
+
+
+def _data_json(scores: ScoreSet) -> dict[str, Any]:
+    return {
+        "n_synthetic": scores.n_synthetic,
+        "synthetic_share": scores.synthetic_share,
+        "comments": list(scores.comments),
+    }
+
+
+def _e0_lines(rows: Sequence[BudgetRow], method: str, design: str | None) -> list[str]:
+    """The E0 support of a budget table: E0 defined, notes in words, failing cells by row."""
+    where = f" (for these scores, design {design})" if design else ""
+    out = [
+        f"E0 support: {E0_DEFINITION}. Each row is matched to the nearest configuration E0 "
+        f"tested{where}."
+    ]
+    notes = [n for n in support.NOTES if any(n in r.warnings for r in rows)]
+    for note in notes:
+        kind = "weighted design" if note == support.WEIGHTED else "outside E0's range"
+        out.append(f"  {kind}: {support.note_text(note)}")
+    failing = support.load_grid().failing
+    for r in rows:
+        for cell in (w for w in r.warnings if w not in support.NOTES):
+            coverage = failing.get(cell)
+            simulated = "" if coverage is None else f" (simulated coverage {coverage:.3f})"
+            out.append(
+                f"  prevalence {r.prevalence:g}, budget {r.budget_per_10k:g}: "
+                f"{support.describe(cell, method)}{simulated}"
+            )
+    if len(out) == 1:
+        out.append("  no row has an E0 warning")
+    out.append(f"E0 support data: {e0_support_text()}")
+    return out
+
+
 # ---------------------------------------------------------------------- eval
 
 
@@ -171,6 +249,7 @@ def _cmd_eval(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     rows = budget_table(scores, ns.prevalence, ns.budget, ns.method, ns.alpha, ns.reps, ns.seed)
     conf = confidence_text(ns.alpha)
     floor = float(zero_event_upper(scores.n_neg_clusters, ns.alpha))
+    design = e0_design(scores)
     if ns.json:
         _dump(
             {
@@ -178,6 +257,7 @@ def _cmd_eval(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
                 "baserate_version": __version__,
                 "source": scores.source,
                 "sha256": scores.sha256,
+                **_data_json(scores),
                 "method": ns.method,
                 "cluster_aware": ns.method in CLUSTER_AWARE_METHODS,
                 "alpha": ns.alpha,
@@ -190,19 +270,21 @@ def _cmd_eval(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
                 "n_pos_clusters": scores.n_pos_clusters,
                 "fpr_floor_one_sided": floor,
                 "e0_support_source": e0_support_source(),
+                "e0_support": e0_support_text(),
+                "e0_design": design,
                 "rows": [r.to_dict() for r in rows],
             }
         )
         return EXIT_OK
     lines = [
         f"baserate eval: {scores.source}",
+        *_data_lines(scores),
         _sizes(scores),
         f"intervals: {ns.method}, {conf} two-sided (resamples {ns.reps:,}, seed {ns.seed}); "
         f"{method_note(ns.method)}"
         + ("; sampling weights used" if scores.weights is not None else ""),
         f"with {scores.n_neg_clusters:,} independent benign clusters no false-positive rate "
         f"below {fmt_small(floor)} can be certified at {conf}",
-        f"E0 support data: {e0_support_source()}",
         "",
     ]
     header = [
@@ -210,9 +292,12 @@ def _cmd_eval(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         "budget/10k",
         f"recall [{conf}]",
         f"precision [{conf}]",
-        f"FPR [{conf}]",
+        "FPR set by budget",
+        "threshold (ties reviewed)",
+        f"frozen-threshold FPR [{conf}]",
         "benign (clusters)",
         "violation (clusters)",
+        "E0 support",
     ]
     cells = [
         [
@@ -220,17 +305,26 @@ def _cmd_eval(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
             f"{r.budget_per_10k:g}",
             fmt_interval(r.recall),
             fmt_interval(r.precision),
-            fmt_interval(r.fpr, small=True),
+            fmt_small(r.fpr.estimate),
+            f"{r.threshold:.4g} ({r.tie_fraction:.3f})",
+            "not computed (weights)"
+            if r.fpr_frozen is None
+            else fmt_interval(r.fpr_frozen, small=True),
             f"{r.n_neg:,} ({r.n_neg_clusters:,})",
             f"{r.n_pos:,} ({r.n_pos_clusters:,})",
+            e0_label(r.warnings),
         ]
         for r in rows
     ]
-    table = _table(header, cells)
-    lines.append(table[0])
-    for r, text in zip(rows, table[1:], strict=True):
-        warn = f"  WARNING: {e0_cell_text(r.warnings, ns.method)}" if r.warnings else ""
-        lines.append(text + warn)
+    lines += _table(header, cells)
+    lines += [
+        "",
+        f"FPR set by budget: {FPR_BUDGET_NOTE}",
+        "threshold (ties reviewed): the score at which the budget is met, and the share of "
+        "traces at exactly that score that are reviewed",
+        f"frozen-threshold FPR: {FROZEN_FPR_NOTE}",
+        *_e0_lines(rows, ns.method, design),
+    ]
     _emit("\n".join(lines))
     return EXIT_OK
 
@@ -460,6 +554,7 @@ def _cmd_cascade(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int
                 "baserate_version": __version__,
                 "source": scores.source,
                 "sha256": scores.sha256,
+                **_data_json(scores),
                 "prevalence": ns.prevalence,
                 "budget_per_10k": ns.budget,
                 "flag_rate": flag_rate,
@@ -483,6 +578,7 @@ def _cmd_cascade(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int
     header = ["kind", "escalation", "cost", "recall", "precision", "FPR", "review rate"]
     lines = [
         f"baserate cascade: {scores.source}",
+        *_data_lines(scores),
         _sizes(scores),
         f"stage 1: score column; stage 2: stage2_score column ({n_s2:,} of "
         f"{scores.n_traces:,} traces scored)",
@@ -561,7 +657,6 @@ def _run_demo(argv: Sequence[str]) -> int:
 
 
 DELEGATES: dict[str, Callable[[Sequence[str]], int]] = {
-    "budget": budget.main,
     "demo": _run_demo,
 }
 """Commands whose own parser handles every argument after the command name."""
@@ -575,7 +670,11 @@ HANDLERS: dict[str, Handler] = {
 
 
 def _add_scores(p: argparse.ArgumentParser) -> None:
-    p.add_argument("scores", metavar="SCORES", help="score file (.csv or .jsonl; docs/USAGE.md)")
+    p.add_argument(
+        "scores",
+        metavar="SCORES",
+        help="score file: CSV or JSON Lines with trace_id, label, score, and cluster columns",
+    )
     p.add_argument(
         "--format", choices=FORMATS, help="score file format (default: from the file suffix)"
     )
@@ -587,8 +686,7 @@ def _add_intervals(p: argparse.ArgumentParser) -> None:
         choices=BUDGET_METHODS,
         default="composite",
         metavar="METHOD",
-        help="interval method for recall at a budget, one of "
-        f"{', '.join(BUDGET_METHODS)} (default: composite)",
+        help=f"interval method for recall at a budget (default: composite); {CLUSTER_NOTE}",
     )
     p.add_argument(
         "--alpha",
@@ -605,10 +703,16 @@ def _add_intervals(p: argparse.ArgumentParser) -> None:
     p.add_argument("--seed", type=_count(0), default=0, help="resampling seed (default: 0)")
 
 
+def _wrap(text: str) -> str:
+    """A help description wrapped for the raw formatter (which keeps line breaks)."""
+    return textwrap.fill(text, width=79)
+
+
 def _subparsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentParser]]:
     parser = argparse.ArgumentParser(
         prog="baserate",
-        description=__doc__,
+        description=_wrap(DESCRIPTION),
+        epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"baserate {__version__}")
@@ -617,10 +721,17 @@ def _subparsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentP
 
     p = sub.add_parser(
         "eval",
-        help="recall, precision, and FPR at review budgets, with intervals",
-        description="Recall, precision, and false-positive rate when the top-scoring share of "
-        "traffic is reviewed, at each review budget and prevalence, with intervals that count "
-        "independent clusters (baserate.estimate.recall_at_budget).",
+        help="recall and precision at review budgets, with intervals",
+        description=_wrap(
+            "Recall and precision when the top-scoring share of traffic is reviewed, "
+            "at each review budget and prevalence, with intervals that count independent "
+            "clusters; the false-positive rate the budget sets; the threshold that meets it; and "
+            "that threshold's false-positive rate as a frozen rule, with exact bounds."
+        ),
+        epilog="example:\n"
+        "  baserate eval scores.csv --prevalence 1e-3 --budget 20\n"
+        "  baserate eval scores.csv --prevalence 1e-2 1e-3 1e-4 --budget 5 20 100 --json",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     _add_scores(p)
     p.add_argument(
@@ -646,10 +757,15 @@ def _subparsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentP
     p = sub.add_parser(
         "certify",
         help="independent runs needed to certify an FPR (and recall)",
-        description="Independent runs needed to certify FPR <= F (and recall >= R) with "
-        "one-sided exact bounds: the zero-event closed form, the runs needed for a target "
-        "power under an assumed true rate, and how many more runs an existing claim needs "
-        "(baserate.certify).",
+        description=_wrap(
+            "Independent runs needed to certify FPR <= F (and recall >= R) with "
+            "one-sided exact bounds: the zero-event closed form, the runs needed for a target "
+            "power under an assumed true rate, and how many more runs an existing claim needs."
+        ),
+        epilog="example:\n"
+        "  baserate certify --fpr 0.001 --recall 0.9\n"
+        "  baserate certify --fpr 0.001 --have-runs 1000 --have-events 0",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("--fpr", type=_open_unit, required=True, metavar="F", help="FPR to certify")
     p.add_argument("--recall", type=_open_unit, metavar="R", help="recall to certify")
@@ -713,13 +829,31 @@ def _subparsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentP
     p = sub.add_parser(
         "cascade",
         help="two-stage cascade sweep and cost-recall Pareto front",
-        description="Sweep two-stage cascades (stage 1 scores everything, stage 2 scores the "
-        "escalated share) at a review budget and print the cost-recall Pareto front "
-        "(baserate.cascade). SCORES needs score and stage2_score columns.",
+        description=_wrap(
+            "Sweep two-stage cascades (stage 1 scores everything, stage 2 scores the "
+            "escalated share) at a review budget and print the cost-recall Pareto front. SCORES "
+            "needs score and stage2_score columns."
+        ),
+        epilog="example:\n"
+        "  baserate cascade scores.csv --prevalence 1e-3 --budget 20 --c1 1 --c2 10 "
+        "--max-cost 3",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     _add_scores(p)
-    p.add_argument("--prevalence", type=_open_unit, required=True, metavar="P")
-    p.add_argument("--budget", type=_budget, required=True, metavar="B", help="reviews per 10,000")
+    p.add_argument(
+        "--prevalence",
+        type=_open_unit,
+        required=True,
+        metavar="P",
+        help="deployment prevalence of violations, for example 1e-3",
+    )
+    p.add_argument(
+        "--budget",
+        type=_budget,
+        required=True,
+        metavar="B",
+        help="review budget per 10,000 trajectories, for example 20",
+    )
     p.add_argument("--c1", type=_cost, required=True, help="stage-1 cost per trajectory")
     p.add_argument("--c2", type=_cost, required=True, help="stage-2 cost per escalated trajectory")
     p.add_argument(
@@ -738,10 +872,16 @@ def _subparsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentP
     p = sub.add_parser(
         "card",
         help="monitor report card (Markdown or JSON)",
-        description="A monitor report card: data summary, recall and precision at budgets "
-        "of 5, 20, and 100 per 10,000 and prevalences of 1e-2, 1e-3, and 1e-4, the "
-        "false-positive rate at the decision threshold with cluster-aware bounds, and the "
-        "certification gap in plain words (baserate.card).",
+        description=_wrap(
+            "A monitor report card: data summary, recall and precision at budgets "
+            "of 5, 20, and 100 per 10,000 and prevalences of 1e-2, 1e-3, and 1e-4, the "
+            "false-positive rate at the decision threshold with cluster-aware bounds, and the "
+            "certification gap in plain words."
+        ),
+        epilog="example:\n"
+        "  baserate card scores.csv --name my-monitor --threshold 0.2\n"
+        "  baserate card scores.csv --name my-monitor --json --out card.json",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     _add_scores(p)
     p.add_argument("--name", required=True, help="the monitor's name, shown in the title")
@@ -763,8 +903,9 @@ def _subparsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentP
     p.add_argument("--out", metavar="PATH", help="write the card here instead of printing it")
     subs["card"] = p
 
-    sub.add_parser("demo", help="offline demo on recorded fixtures", add_help=False)
-    sub.add_parser("budget", help="check usage caps and cash spend", add_help=False)
+    sub.add_parser(
+        "demo", help="offline demo on recorded fixtures (shipped with baserate)", add_help=False
+    )
     return parser, subs
 
 

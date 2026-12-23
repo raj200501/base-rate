@@ -58,6 +58,21 @@ from numpy.typing import ArrayLike, NDArray
 
 from baserate.cascade import TwoStageScores, two_stage_scores
 
+__all__ = [
+    "FORMATS",
+    "LABELS",
+    "OPTIONAL_COLUMNS",
+    "REQUIRED_COLUMNS",
+    "ScoreFileError",
+    "ScoreSet",
+    "dumps_scores",
+    "format_of",
+    "parse_csv",
+    "parse_jsonl",
+    "read_scores",
+    "write_scores",
+]
+
 FloatArray = NDArray[np.float64]
 BoolArray = NDArray[np.bool_]
 Format = Literal["csv", "jsonl"]

@@ -10,14 +10,19 @@
    at 95%.
 2. **Recall and precision at a review budget.** For review budgets of 5, 20,
    and 100 per 10,000 trajectories and prevalences of 1e-2, 1e-3, and 1e-4:
-   recall, precision, and the false-positive rate when the top-scoring
-   ``budget / 10,000`` of traffic is reviewed
-   (:func:`baserate.estimate.recall_at_budget`, composite intervals by
-   default), with any E0 support warning for the row.
+   recall and precision with intervals when the top-scoring ``budget /
+   10,000`` of traffic is reviewed (:func:`baserate.estimate.recall_at_budget`,
+   composite intervals by default); the false-positive rate that budget sets
+   (a point value: it follows from the budget and recall, so it is not a
+   certified rate); the threshold that meets the budget and the share of ties
+   reviewed there; the false-positive rate of that threshold frozen as a rule,
+   with exact bounds over independent benign clusters; and the row's E0
+   support (experiment E0, the preregistered coverage simulation, as matched
+   by :mod:`baserate.estimate.support`).
 3. **Decision threshold** (when one is given). The false-positive rate and
    recall when traces scoring at or above the threshold are flagged, with
    the cluster-aware exact bounds of :func:`baserate.estimate.fixed_threshold`
-   (``cluster_cp``), and precision at each prevalence.
+   (``cluster_cp``), precision at each prevalence, and E0 support.
 4. **Certification gap.** For each budget, the false-positive rate that fits
    it (``budget / 10,000``) and how many more independent benign runs with no
    false positive are needed to claim it (:func:`baserate.certify.more_runs_fpr`).
@@ -34,6 +39,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -43,7 +49,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from baserate import __version__
+from baserate import __version__, _links
 from baserate.certify import more_runs_fpr
 from baserate.estimate import (
     BUDGET_METHODS,
@@ -52,9 +58,30 @@ from baserate.estimate import (
     fixed_threshold,
     flag_rate_from_budget,
     recall_at_budget,
+    support,
 )
 from baserate.estimate.intervals import clopper_pearson, zero_event_upper
-from baserate.scores import ScoreSet
+from baserate.scores import ScoreSet, read_scores
+
+__all__ = [
+    "CARD_BUDGETS",
+    "CARD_PREVALENCES",
+    "CLUSTER_AWARE_METHODS",
+    "SCHEMA",
+    "BudgetRow",
+    "Card",
+    "CertificationGap",
+    "DataSummary",
+    "ThresholdSummary",
+    "budget_table",
+    "build_card",
+    "certification_gap",
+    "evaluate",
+    "render_json",
+    "render_markdown",
+    "summarize",
+    "threshold_summary",
+]
 
 SCHEMA = "baserate-card/1"
 """Schema id of the JSON card."""
@@ -80,6 +107,28 @@ threshold's own uncertainty (:mod:`baserate.estimate.atbudget`).
 
 PER = 10_000
 """Budgets are stated per this many trajectories."""
+
+FPR_BUDGET_NOTE = (
+    "the share of benign traffic reviewed when exactly the budget is reviewed, "
+    "(flag_rate - prevalence * recall) / (1 - prevalence); it is set by the budget and "
+    "recall, so it is shown without an interval and is not a certified false-positive rate"
+)
+"""What the false-positive rate at a budget is (JSON ``fpr_note``)."""
+
+FROZEN_FPR_NOTE = (
+    "the false-positive rate of the fixed rule 'flag when score >= threshold', with exact "
+    "bounds over independent benign clusters (cluster_cp; a cluster counts as a false "
+    "positive if any of its traces is flagged); ties at the threshold count as flagged, so "
+    "it is conservative"
+)
+"""What the frozen-threshold false-positive rate is (JSON ``fpr_frozen_note``)."""
+
+E0_DEFINITION = (
+    "E0 is base-rate's preregistered simulation of how often each interval method covers "
+    "the true value, across prevalences, review budgets, sample sizes, and score "
+    "distributions (prereg/0001 in the repository)"
+)
+"""Experiment E0 in one sentence, for output that names it."""
 
 WEIGHTS_OMITTED = (
     "The scores carry sampling weights. The decision-threshold bounds and the "
@@ -150,6 +199,27 @@ def e0_support_source() -> str:
     return str(data.get("source", "unknown"))
 
 
+def e0_support_text() -> str:
+    """Where the E0 support data come from, for a reader without the repository."""
+    return (
+        f"packaged with baserate {__version__}, built from {e0_support_source()} in "
+        f"{_links.REPOSITORY}; the failing cells are listed at {_links.UNSUPPORTED}"
+    )
+
+
+def e0_design(scores: ScoreSet) -> str | None:
+    """The E0 sample-size design the scores rely on (prereg 0001 rule), or None."""
+    design = support.closest_design(
+        scores.n_neg, scores.n_pos, scores.n_neg_clusters < scores.n_neg
+    )
+    return None if design is None else design.name
+
+
+def md_cell(text: str) -> str:
+    """Text for a Markdown table cell: ``|`` escaped, so GitHub keeps the columns."""
+    return text.replace("|", "\\|")
+
+
 # ------------------------------------------------------------------- sections
 
 
@@ -209,8 +279,13 @@ class BudgetRow:
         n_pos: Violation traces.
         n_neg_clusters: Independent benign clusters.
         n_pos_clusters: Independent violation clusters.
-        warnings: Ids of E0 cells where the interval method under-covered in a
-            configuration like this one (empty when none).
+        warnings: E0 cells where the interval method under-covered at the
+            matched configuration, then notes for ways the data lie outside
+            what E0 tested (:func:`baserate.estimate.support.check`).
+        fpr_frozen: False-positive rate of the frozen rule "flag when score
+            >= threshold" with exact cluster bounds, or None with weights.
+        frozen_fp_clusters: Benign clusters with a trace at or above the
+            threshold, or None with weights.
     """
 
     prevalence: float
@@ -226,6 +301,8 @@ class BudgetRow:
     n_neg_clusters: int
     n_pos_clusters: int
     warnings: tuple[str, ...]
+    fpr_frozen: Interval | None = None
+    frozen_fp_clusters: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready dict."""
@@ -238,11 +315,16 @@ class BudgetRow:
             "recall": interval_dict(self.recall),
             "precision": interval_dict(self.precision),
             "fpr": interval_dict(self.fpr),
+            "fpr_note": FPR_BUDGET_NOTE,
+            "fpr_frozen": None if self.fpr_frozen is None else interval_dict(self.fpr_frozen),
+            "fpr_frozen_note": FROZEN_FPR_NOTE,
+            "frozen_fp_clusters": self.frozen_fp_clusters,
             "n_neg": self.n_neg,
             "n_pos": self.n_pos,
             "n_neg_clusters": self.n_neg_clusters,
             "n_pos_clusters": self.n_pos_clusters,
             "e0_unsupported_cells": list(self.warnings),
+            "e0_messages": [support.describe(w, self.recall.method) for w in self.warnings],
         }
 
 
@@ -264,6 +346,8 @@ class ThresholdSummary:
         n_pos_clusters: Independent violation clusters.
         fpr_upper: One-sided upper bound on the cluster-level false-positive
             rate (``fp_clusters`` of ``n_neg_clusters``, exact).
+        warnings: E0 cells and notes of the fixed-threshold metrics, over
+            every card prevalence (:func:`baserate.estimate.fixed_threshold`).
     """
 
     threshold: float
@@ -278,6 +362,7 @@ class ThresholdSummary:
     n_neg_clusters: int
     n_pos_clusters: int
     fpr_upper: float
+    warnings: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready dict."""
@@ -295,6 +380,8 @@ class ThresholdSummary:
             "n_neg_clusters": self.n_neg_clusters,
             "n_pos_clusters": self.n_pos_clusters,
             "fpr_upper_one_sided": self.fpr_upper,
+            "e0_unsupported_cells": list(self.warnings),
+            "e0_messages": [support.describe(w, self.method) for w in self.warnings],
         }
 
 
@@ -364,6 +451,8 @@ class Card:
         data: The data summary.
         budget_rows: One row per prevalence and budget.
         e0_source: Where the E0 support data come from.
+        e0_design: The E0 sample-size design the scores rely on (prereg 0001
+            rule), or None.
         threshold: The decision-threshold section, or None.
         certification: One gap per budget (empty when weights are present).
         notes: Notes given by the caller.
@@ -382,6 +471,7 @@ class Card:
     data: DataSummary
     budget_rows: tuple[BudgetRow, ...]
     e0_source: str
+    e0_design: str | None
     threshold: ThresholdSummary | None
     certification: tuple[CertificationGap, ...]
     notes: tuple[str, ...]
@@ -423,6 +513,7 @@ class Card:
                 "fpr_floor_one_sided": d.fpr_floor,
             },
             "e0_support_source": self.e0_source,
+            "e0_design": self.e0_design,
             "budget_table": [r.to_dict() for r in self.budget_rows],
             "decision_threshold": None if self.threshold is None else self.threshold.to_dict(),
             "certification": [g.to_dict() for g in self.certification],
@@ -530,9 +621,64 @@ def budget_table(
                     n_neg_clusters=est.n_neg_clusters,
                     n_pos_clusters=est.n_pos_clusters,
                     warnings=est.warnings,
+                    fpr_frozen=est.fpr_frozen,
+                    frozen_fp_clusters=est.frozen_fp_clusters,
                 )
             )
     return tuple(rows)
+
+
+def evaluate(
+    scores: ScoreSet | str | os.PathLike[str],
+    prevalence: float | Sequence[float],
+    budget: float | Sequence[float],
+    *,
+    method: str = "composite",
+    alpha: float = 0.05,
+    reps: int = 1000,
+    seed: int = 0,
+) -> tuple[BudgetRow, ...]:
+    """Recall and precision at review budgets from a score set or score file.
+
+    The entry point for most Python use: it reads a score file when given a
+    path, passes every trace's cluster (and any sampling weights) to
+    :func:`baserate.estimate.recall_at_budget`, and returns one row per
+    prevalence and budget (prevalence-major). Each row holds recall and
+    precision with intervals, the false-positive rate the budget sets, the
+    threshold that meets the budget, the frozen threshold's false-positive
+    rate with exact cluster bounds, and the E0 support (collected on the row,
+    not emitted as warnings). It is :func:`budget_table` with scalar or
+    sequence settings.
+
+    Args:
+        scores: A :class:`baserate.scores.ScoreSet`, or the path of a score
+            file (read with :func:`baserate.scores.read_scores`).
+        prevalence: Deployment prevalence of violations, or several, each in
+            (0, 1).
+        budget: Review budget in reviews per 10,000 trajectories, or several,
+            each in (0, 10,000].
+        method: One of :data:`baserate.estimate.BUDGET_METHODS`.
+        alpha: Miss probability of each two-sided interval.
+        reps: Resamples for the resampling methods.
+        seed: Seed of each row's generator.
+
+    Returns:
+        The budget rows.
+
+    Raises:
+        ValueError: On a prevalence or budget out of range, an empty list of
+            either, or a score file error (:class:`baserate.scores.ScoreFileError`).
+    """
+    data = scores if isinstance(scores, ScoreSet) else read_scores(os.fspath(scores))
+    prevalences = (float(prevalence),) if isinstance(prevalence, int | float) else tuple(prevalence)
+    budgets = (float(budget),) if isinstance(budget, int | float) else tuple(budget)
+    if not prevalences or not budgets:
+        raise ValueError("need at least one prevalence and at least one budget")
+    if not all(0.0 < p < 1.0 for p in prevalences):
+        raise ValueError("every prevalence must be in (0, 1)")
+    if not all(0.0 < b <= PER for b in budgets):
+        raise ValueError(f"a budget is reviews per {PER:,} trajectories, in (0, {PER}]")
+    return budget_table(data, prevalences, budgets, method, alpha, reps, seed)
 
 
 def _cluster_counts(flags: NDArray[np.bool_], clusters: NDArray[np.str_]) -> tuple[int, int]:
@@ -567,19 +713,22 @@ def threshold_summary(
     if not prevalences:
         raise ValueError("need at least one prevalence")
     neg, pos = scores.neg, scores.pos
-    estimates = [
-        fixed_threshold(
-            neg,
-            pos,
-            threshold,
-            p,
-            THRESHOLD_METHOD,
-            alpha,
-            neg_clusters=scores.neg_clusters,
-            pos_clusters=scores.pos_clusters,
-        )
-        for p in prevalences
-    ]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UnsupportedCellWarning)
+        estimates = [
+            fixed_threshold(
+                neg,
+                pos,
+                threshold,
+                p,
+                THRESHOLD_METHOD,
+                alpha,
+                neg_clusters=scores.neg_clusters,
+                pos_clusters=scores.pos_clusters,
+            )
+            for p in prevalences
+        ]
+    found = tuple(dict.fromkeys(w for e in estimates for w in e.warnings))
     first = estimates[0]
     fp_clusters, _ = _cluster_counts(neg >= threshold, scores.neg_clusters)
     _, detected = _cluster_counts(pos >= threshold, scores.pos_clusters)
@@ -597,6 +746,7 @@ def threshold_summary(
         n_neg_clusters=scores.n_neg_clusters,
         n_pos_clusters=scores.n_pos_clusters,
         fpr_upper=float(upper),
+        warnings=found,
     )
 
 
@@ -751,6 +901,7 @@ def build_card(
         data=data,
         budget_rows=rows,
         e0_source=e0_support_source(),
+        e0_design=e0_design(scores),
         threshold=summary,
         certification=gaps,
         notes=tuple(notes),
@@ -761,11 +912,39 @@ def build_card(
 # ------------------------------------------------------------------ rendering
 
 
-def e0_cell_text(warned: Sequence[str], method: str) -> str:
-    """The E0 support entry of a budget-table row."""
+def e0_label(warned: Sequence[str]) -> str:
+    """A short E0 support label for a table cell.
+
+    ``under-covered (d1, d2)`` names the simulated score distributions whose
+    cells failed at the matched configuration; ``outside E0's range`` and
+    ``weighted design`` stand for the notes, which the text below a table
+    spells out.
+    """
     if not warned:
         return "no warning"
-    return f"{method} under-covered in E0 cell {', '.join(warned)} (docs/UNSUPPORTED.md)"
+    parts: list[str] = []
+    dists = [w.split("|")[1] for w in warned if w not in support.NOTES and "|" in w]
+    if dists:
+        parts.append(f"under-covered ({', '.join(dict.fromkeys(dists))})")
+    if any(w in support.NOTES and w != support.WEIGHTED for w in warned):
+        parts.append("outside E0's range")
+    if support.WEIGHTED in warned:
+        parts.append("weighted design")
+    return "; ".join(parts)
+
+
+def e0_details(warned: Sequence[str], method: str) -> list[str]:
+    """Bullet lines that spell out E0 labels: notes in words, then failing cells."""
+    notes = [w for w in dict.fromkeys(warned) if w in support.NOTES]
+    cells = [w for w in dict.fromkeys(warned) if w not in support.NOTES]
+    out = [f"- {support.note_text(n)}." for n in notes]
+    if cells:
+        out.append(f"- {method} under-covered in these E0 cells (simulated coverage):")
+        grid = support.load_grid()
+        for c in cells:
+            coverage = grid.failing.get(c)
+            out.append(f"  - `{c}`" + ("" if coverage is None else f" ({coverage:.3f})"))
+    return out
 
 
 def render_markdown(card: Card) -> str:
@@ -818,20 +997,53 @@ def render_markdown(card: Card) -> str:
         "## Recall and precision at a review budget",
         "",
         "Humans review the top-scoring share of traffic that the budget allows. Recall is the "
-        "share of violations reviewed, precision the share of reviews that are violations, "
-        f"and FPR the share of benign traffic reviewed. Intervals: {card.method}, {conf} "
-        f"two-sided (resamples {card.reps:,}, seed {card.seed}); {method_note(card.method)}.",
+        "share of violations reviewed and precision the share of reviews that are violations. "
+        f"Intervals: {card.method}, {conf} two-sided (resamples {card.reps:,}, seed "
+        f"{card.seed}); {method_note(card.method)}.",
         "",
-        "| Prevalence | Budget per 10,000 | Recall | Precision | FPR | E0 support |",
-        "|---:|---:|---|---|---|---|",
+        "| Prevalence | Budget per 10,000 | Recall | Precision | FPR set by budget | "
+        "Threshold (ties reviewed) | Frozen-threshold FPR | E0 support |",
+        "|---:|---:|---|---|---:|---:|---|---|",
     ]
     for r in card.budget_rows:
-        out.append(
-            f"| {r.prevalence:g} | {r.budget_per_10k:g} | {fmt_interval(r.recall)} | "
-            f"{fmt_interval(r.precision)} | {fmt_interval(r.fpr, small=True)} | "
-            f"{e0_cell_text(r.warnings, card.method)} |"
+        frozen = (
+            "not computed (weights)"
+            if r.fpr_frozen is None
+            else fmt_interval(r.fpr_frozen, small=True)
         )
-    out += ["", f"E0 support data: {card.e0_source}.", ""]
+        cells = [
+            f"{r.prevalence:g}",
+            f"{r.budget_per_10k:g}",
+            fmt_interval(r.recall),
+            fmt_interval(r.precision),
+            fmt_small(r.fpr.estimate),
+            f"{r.threshold:.4g} ({r.tie_fraction:.3f})",
+            frozen,
+            e0_label(r.warnings),
+        ]
+        out.append("| " + " | ".join(md_cell(c) for c in cells) + " |")
+    warned = [w for r in card.budget_rows for w in r.warnings]
+    design = f" (for these scores, design `{card.e0_design}`)" if card.e0_design else ""
+    e0_line = (
+        f"- E0 support: {E0_DEFINITION}. Each row is matched to the nearest configuration E0 "
+        f'tested{design}. "Under-covered" names the simulated score distributions for which '
+        "the method's coverage fell below the preregistered criterion there"
+    )
+    if any(w in support.NOTES for w in warned):
+        e0_line += '; "outside E0\'s range" means coverage is unknown because:'
+    else:
+        e0_line += "."
+    out += [
+        "",
+        f"- FPR set by budget: {FPR_BUDGET_NOTE}.",
+        "- Threshold (ties reviewed): the score at which the budget is met, and the share of "
+        "traces at exactly that score that are reviewed.",
+        f"- Frozen-threshold FPR ({conf}): {FROZEN_FPR_NOTE}; it is the rate a claim about a "
+        "deployed threshold can use.",
+        e0_line,
+    ]
+    out += [f"  {line}" for line in e0_details(warned, card.method)]
+    out += ["", f"E0 support data: {e0_support_text()}.", ""]
     t = card.threshold
     if t is not None:
         out += [
@@ -851,6 +1063,8 @@ def render_markdown(card: Card) -> str:
             "clusters have every trace flagged).",
         ]
         out.extend(f"- Precision at prevalence {p:g}: {fmt_interval(iv)}." for p, iv in t.precision)
+        out.append(f"- E0 support: {e0_label(t.warnings)}.")
+        out += [f"  {line}" for line in e0_details(t.warnings, t.method)]
         out.append("")
     if card.certification:
         out += ["## Certification gap", ""]

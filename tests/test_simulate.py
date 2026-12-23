@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -67,6 +69,23 @@ def test_run_cell_records_every_estimator() -> None:
         assert r.hits.size == expected == r.widths.size
         assert np.all(r.widths >= 0)
     assert 0 < tr.budget_recall < 1
+
+
+def test_run_cell_emits_no_support_warnings() -> None:
+    model, design = simulate.MODELS["binormal_d1"], simulate.DESIGNS["n2000_p100"]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        simulate.run_cell(
+            model,
+            design,
+            1e-2,
+            0.0005,
+            simulate.ESTIMATORS,
+            replicates=2,
+            bootstrap_replicates=1,
+            resamples=30,
+            seed=np.random.SeedSequence(9),
+        )
 
 
 def test_run_cell_is_deterministic_given_seed() -> None:

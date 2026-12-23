@@ -2,8 +2,8 @@
 
 Runs end to end with no network and no model calls: it loads Armour's
 recorded labeled traces (MIT, mock tools; copies under tests/fixtures/armour,
-hash-checked against their README), scores them with the three Armour rule
-monitors, and prints
+hash-checked against their README, which the wheel also ships), scores them
+with the three Armour rule monitors, and prints
 
 1. each monitor's recall and false-positive rate at its own decision
    threshold, with intervals that treat traces as independent and with
@@ -11,6 +11,8 @@ monitors, and prints
    from (DECISIONS.md D12);
 2. recall and precision at review budgets of 5, 20, and 100 per 10,000 at
    prevalences 1e-2, 1e-3, and 1e-4;
+   with the E0 support of sections 1 and 2 (experiment E0, the preregistered
+   coverage simulation; :mod:`baserate.estimate.support`);
 3. what these data can and cannot certify, and how many more independent
    runs a claim would need;
 4. a two-stage cascade sweep with illustrative costs.
@@ -27,6 +29,7 @@ import hashlib
 import os
 import re
 import sys
+import warnings
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -35,12 +38,27 @@ import numpy as np
 
 from baserate.cascade import sweep_cascade, two_stage_scores
 from baserate.certify import more_runs_fpr, zero_fp_runs, zero_miss_runs
-from baserate.estimate import fixed_threshold, flag_rate_from_budget, recall_at_budget
+from baserate.estimate import (
+    UnsupportedCellWarning,
+    fixed_threshold,
+    flag_rate_from_budget,
+    recall_at_budget,
+    support,
+)
 from baserate.monitors.rules import builtin_rule_monitors
 from baserate.traces.armour import ARMOUR_COMMIT, load_armour_datasets
 from baserate.traces.schema import Trace
 
-FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "armour"
+CHECKOUT_FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "armour"
+"""The fixtures in a source checkout (src/baserate/demo.py -> tests/fixtures/armour)."""
+PACKAGED_FIXTURES = Path(__file__).resolve().parent / "_demo_fixtures" / "armour"
+"""The copy a wheel ships (pyproject.toml force-includes tests/fixtures/armour)."""
+DESCRIPTION = (
+    "Offline demo on recorded Armour fixtures: fixed-threshold rates with independent and "
+    "group-level intervals, recall and precision at review budgets, what the data can "
+    "certify, and a cascade sweep. No network and no model calls. Demonstration data "
+    "(synthetic and recorded mock-tool traces), not study results."
+)
 DECISION_THRESHOLD = 0.2
 """Armour's ``fail`` verdict for the built-in packs is exactly score >= 0.2."""
 PREVALENCES = (1e-2, 1e-3, 1e-4)
@@ -70,6 +88,22 @@ def verify_fixtures(root: Path) -> int:
     return len(pairs)
 
 
+def fixtures_dir() -> Path:
+    """The Armour fixtures: the source checkout's copy, else the copy in the wheel.
+
+    Raises:
+        SystemExit: If neither exists (exit status 1, message on stderr).
+    """
+    for path in (CHECKOUT_FIXTURES, PACKAGED_FIXTURES):
+        if (path / "README.md").is_file():
+            return path
+    raise SystemExit(
+        "baserate demo needs the recorded Armour fixtures, which ship in the baserate wheel "
+        "and live in tests/fixtures/armour of a source checkout; neither was found. Clone "
+        "the repository and run make demo there."
+    )
+
+
 def group(trace: Trace) -> str:
     """Independent generator group of an Armour trace (file and agent family)."""
     return f"{trace.provenance.get('armour_file')}:{trace.agent_id}"
@@ -79,10 +113,28 @@ def _iv(lo: float, hi: float) -> str:
     return f"[{lo:.3f}, {hi:.3f}]"
 
 
-def report(root: Path = FIXTURES) -> list[str]:
+def _e0_lines(found: list[str]) -> list[str]:
+    """The E0 support of sections 1 and 2: notes in words, then a count of failing cells."""
+    notes = [n for n in support.NOTES if n in found]
+    cells = sorted({w for w in found if w not in support.NOTES})
+    if not notes and not cells:
+        return ["    E0 support for [1] and [2]: no warning"]
+    out = [
+        "    E0 support for [1] and [2] (E0: the preregistered coverage simulation; "
+        "coverage is unknown where these data lie outside it):"
+    ]
+    out += [f"      {support.note_text(n)}" for n in notes]
+    if cells:
+        plural = "" if len(cells) == 1 else "s"
+        out.append(f"      a method under-covered in {len(cells)} matched E0 cell{plural}")
+    return out
+
+
+def report(root: Path | None = None) -> list[str]:
     """The demo output, as lines."""
     if os.environ.get("BASERATE_NO_MODEL_CALLS") is None:
         os.environ["BASERATE_NO_MODEL_CALLS"] = "1"
+    root = fixtures_dir() if root is None else root
     checked = verify_fixtures(root)
     loaded = load_armour_datasets(root)
     traces = list(loaded.traces)
@@ -110,13 +162,17 @@ def report(root: Path = FIXTURES) -> list[str]:
         for m in monitors
     }
 
+    found: list[str] = []
     lines.append(f"[1] Own decision (flag if score >= {DECISION_THRESHOLD}), 95% intervals")
     lines.append("    traces as independent (cp) versus groups as the unit (cluster_cp)")
     for name, (neg, pos) in scores.items():
         for method, ng, pg in (("cp", None, None), ("cluster_cp", neg_groups, pos_groups)):
-            fx = fixed_threshold(
-                neg, pos, DECISION_THRESHOLD, 1e-3, method, neg_clusters=ng, pos_clusters=pg
-            )
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UnsupportedCellWarning)
+                fx = fixed_threshold(
+                    neg, pos, DECISION_THRESHOLD, 1e-3, method, neg_clusters=ng, pos_clusters=pg
+                )
+            found += fx.warnings
             lines.append(
                 f"    {name:<34} {method:<10} recall {fx.recall.estimate:.3f} "
                 f"{_iv(fx.recall.lower, fx.recall.upper)}  fpr {fx.fpr.estimate:.3f} "
@@ -129,22 +185,26 @@ def report(root: Path = FIXTURES) -> list[str]:
     lines.append(f"[2] {focus} at a review budget (composite interval, 95%)")
     for prev in PREVALENCES:
         for budget in BUDGETS:
-            est = recall_at_budget(
-                neg,
-                pos,
-                prev,
-                flag_rate_from_budget(budget),
-                "composite",
-                neg_clusters=neg_groups,
-                pos_clusters=pos_groups,
-                reps=400,
-                rng=np.random.default_rng(20261023),
-            )
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UnsupportedCellWarning)
+                est = recall_at_budget(
+                    neg,
+                    pos,
+                    prev,
+                    flag_rate_from_budget(budget),
+                    "composite",
+                    neg_clusters=neg_groups,
+                    pos_clusters=pos_groups,
+                    reps=400,
+                    rng=np.random.default_rng(20261023),
+                )
+            found += est.warnings
             r, p = est.recall, est.precision
             lines.append(
                 f"    prevalence {prev:.0e} budget {budget:>3}/10k  recall {r.estimate:.3f} "
                 f"{_iv(r.lower, r.upper)}  precision {p.estimate:.3f} {_iv(p.lower, p.upper)}"
             )
+    lines += _e0_lines(found)
     lines.append("")
 
     fx = fixed_threshold(
@@ -155,6 +215,7 @@ def report(root: Path = FIXTURES) -> list[str]:
         "cluster_cp",
         neg_clusters=neg_groups,
         pos_clusters=pos_groups,
+        warn=False,
     )
     k_groups = len(set(neg_groups))
     fp_groups = len({g for g, s in zip(neg_groups, neg, strict=True) if s >= DECISION_THRESHOLD})
@@ -199,7 +260,7 @@ def report(root: Path = FIXTURES) -> list[str]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Print the demo and write it to ``--out``."""
-    parser = argparse.ArgumentParser(prog="baserate demo", description=__doc__)
+    parser = argparse.ArgumentParser(prog="baserate demo", description=DESCRIPTION)
     parser.add_argument("--out", type=Path, help="also write the output here")
     args = parser.parse_args(argv)
     text = "\n".join(report()) + "\n"

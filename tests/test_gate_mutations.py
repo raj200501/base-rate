@@ -673,7 +673,7 @@ def g14_base(tmp_path_factory: pytest.TempPathFactory) -> Any:
     repo = h.Repo.init(tmp_path_factory.mktemp("g14") / "base")
     repo.write(
         "Makefile",
-        f"secrets-scan:\n\t{PY} tools/secrets_scan.py\n\nbudget:\n\t{PY} -m baserate.cli budget\n",
+        f"secrets-scan:\n\t{PY} tools/secrets_scan.py\n\nbudget:\n\t{PY} -m baserate.budget\n",
     )
     copy_tools(repo, "secrets_scan.py")
     repo.write("budget.toml", BRIEF_BUDGET)

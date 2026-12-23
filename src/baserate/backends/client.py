@@ -1,10 +1,12 @@
-"""The one client wrapper every model call goes through (brief section 8).
+"""The one client wrapper every local model call goes through (brief section 8).
 
-It enforces the usage caps in budget.toml, refuses Claude children while the
-billing guard finds a problem, refuses all model calls when
-``BASERATE_NO_MODEL_CALLS=1`` (the offline demo and ship-check set it),
-caches responses by content hash so a banked call is never re-run, and logs
-usage to ``artifacts/usage/ledger.jsonl``.
+This module is the study's model-call infrastructure, not part of the
+estimation API. It enforces the usage caps in budget.toml, refuses all model
+calls when ``BASERATE_NO_MODEL_CALLS=1`` (the offline demo and ship-check set
+it), caches responses by content hash so a banked call is never re-run, and
+logs usage to ``artifacts/usage/ledger.jsonl``. It has no Claude backend:
+Claude runs only as the reviewer that tools/review.py starts after checking
+the billing guard (:mod:`baserate.guard`).
 
 Local calls are logged once per session of work (:meth:`ModelClient.flush`
 writes one ``local_call`` entry with call, token, and wall-time totals) to
@@ -31,7 +33,6 @@ from pathlib import Path
 from typing import Any
 
 from baserate import budget as budget_mod
-from baserate.guard import current_problems
 
 RETRY_DELAYS = (2.0, 4.0, 8.0)
 """Seconds to wait before each retry of a request that failed in transit."""
@@ -70,7 +71,7 @@ Message = Mapping[str, str]
 
 
 class ModelCallRefusedError(RuntimeError):
-    """A model call was refused (offline mode, billing guard, or cap)."""
+    """A model call was refused (offline mode or a cap)."""
 
 
 @dataclass(frozen=True)
@@ -266,14 +267,6 @@ class ModelClient:
         with ledger.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry) + "\n")
         return entry
-
-
-def claude_allowed(root: Path) -> list[str]:
-    """Reasons Claude children may not run here (empty means allowed)."""
-    reasons = list(current_problems(root))
-    if os.environ.get("BASERATE_NO_MODEL_CALLS") == "1":
-        reasons.append("BASERATE_NO_MODEL_CALLS=1")
-    return reasons
 
 
 def _top_probs(item: Mapping[str, Any]) -> dict[str, float]:

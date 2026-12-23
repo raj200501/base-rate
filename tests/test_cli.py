@@ -9,8 +9,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from baserate import cli, demo
-from baserate.card import CARD_BUDGETS, CARD_PREVALENCES
+from baserate import _links, cli, demo
+from baserate.card import (
+    CARD_BUDGETS,
+    CARD_PREVALENCES,
+    e0_support_text,
+    fmt_interval,
+    fmt_prob,
+    fmt_small,
+    interval_dict,
+)
 from baserate.cascade import sweep_cascade
 from baserate.certify import (
     fpr_runs_for_power,
@@ -51,12 +59,33 @@ def write_csv(path: Path, rows: Sequence[str], header: str) -> str:
 def test_help_for_every_command(capsys: Capture) -> None:
     code, out, _ = run(["--help"], capsys)
     assert code == 0
-    for name in ("eval", "certify", "cascade", "card", "demo", "budget"):
+    for name in ("eval", "certify", "cascade", "card", "demo"):
         assert name in out
+    assert "``" not in out and ":mod:" not in out and ":func:" not in out
+    assert "exit codes" in out.lower() and _links.USAGE in out
+    assert "budget  " not in out  # the usage-cap audit is not a user command
     for name in ("eval", "certify", "cascade", "card"):
         code, out, _ = run([name, "--help"], capsys)
         assert code == 0
         assert f"usage: baserate {name}" in out
+        assert "example:" in out and f"  baserate {name} " in out
+        assert "``" not in out and ":mod:" not in out
+
+
+def test_help_says_which_methods_count_clusters_and_documents_every_option(
+    capsys: Capture,
+) -> None:
+    _, out, _ = run(["eval", "--help"], capsys)
+    flat = " ".join(out.split())
+    assert "count clusters" in flat and "treat traces as independent" in flat
+    _, out, _ = run(["cascade", "--help"], capsys)
+    flat = " ".join(out.split())
+    assert "--prevalence P deployment prevalence" in flat
+
+
+def test_budget_is_not_a_command(capsys: Capture) -> None:
+    code, _, err = run(["budget"], capsys)
+    assert code == 2 and "invalid choice" in err
 
 
 def test_missing_command_is_a_usage_error(capsys: Capture) -> None:
@@ -107,13 +136,59 @@ def test_eval_table(capsys: Capture) -> None:
         f"{s.n_pos} traces in {s.n_pos_clusters} independent clusters"
     ) in out
     header = next(i for i, line in enumerate(lines) if line.startswith("prevalence"))
-    rows = lines[header + 1 :]
-    assert len(rows) == 4
+    rows = lines[header + 1 : header + 5]
+    assert all(r.startswith("0.00") for r in rows)
     assert rows[0].split()[:2] == ["0.001", "5"]
     assert f"{s.n_neg} ({s.n_neg_clusters})" in rows[0]
-    assert "WARNING" not in out
-    assert "E0 support data:" in out
+    for name in ("FPR set by budget", "threshold (ties reviewed)", "frozen-threshold FPR [95%]"):
+        assert name in lines[header]
+    assert "FPR [95%]" not in lines[header].replace("frozen-threshold FPR [95%]", "")
+    # 8 benign and 7 violation clusters are far below every E0 design
+    assert "outside E0's range" in rows[0]
+    assert support.note_text(support.OUTSIDE_BENIGN) in out
+    assert "E0 is base-rate's preregistered simulation" in out
+    assert f"E0 support data: {e0_support_text()}" in out
     assert "clusters (source runs) are the independent units" in out
+    assert "not a certified false-positive rate" in out
+
+
+def test_eval_rows_show_the_budget_fpr_as_a_point_and_the_frozen_threshold_fpr(
+    capsys: Capture,
+) -> None:
+    code, out, _ = run(["eval", MONITOR, "--prevalence", "1e-3", "--budget", "20"], capsys)
+    assert code == 0
+    s = read_scores(MONITOR)
+    est = recall_at_budget(
+        s.neg,
+        s.pos,
+        1e-3,
+        flag_rate_from_budget(20),
+        neg_clusters=s.neg_clusters,
+        pos_clusters=s.pos_clusters,
+        rng=np.random.default_rng(0),
+        warn=False,
+    )
+    lines = out.splitlines()
+    row = lines[next(i for i, line in enumerate(lines) if line.startswith("prevalence")) + 1]
+    assert est.fpr_frozen is not None
+    assert f"  {fmt_small(est.fpr.estimate)}  " in row
+    assert fmt_interval(est.fpr, small=True) not in row
+    assert f"{est.point.threshold:.4g} ({est.point.tie_fraction:.3f})" in row
+    assert fmt_interval(est.fpr_frozen, small=True) in row
+
+
+def test_eval_labels_synthetic_data_and_repeats_comment_lines(capsys: Capture) -> None:
+    code, out, _ = run(["eval", MONITOR, "--prevalence", "1e-3", "--budget", "20"], capsys)
+    assert code == 0
+    s = read_scores(MONITOR)
+    assert s.synthetic_share is not None
+    assert (
+        f"synthetic share: {fmt_prob(s.synthetic_share)} ({s.n_synthetic} of {s.n_traces} "
+        "traces are marked synthetic)"
+    ) in out
+    for comment in s.comments:
+        assert f"from the score file: {comment}" in out
+    assert "Demonstration data, not study results." in out
 
 
 def test_eval_json_matches_library(capsys: Capture) -> None:
@@ -140,34 +215,82 @@ def test_eval_json_matches_library(capsys: Capture) -> None:
     assert row["recall"]["lower"] == est.recall.lower
     assert row["precision"]["upper"] == est.precision.upper
     assert row["fpr"]["estimate"] == est.fpr.estimate
+    assert "not a certified false-positive rate" in row["fpr_note"]
+    assert est.fpr_frozen is not None
+    assert row["fpr_frozen"] == interval_dict(est.fpr_frozen)
+    assert row["frozen_fp_clusters"] == est.frozen_fp_clusters
     assert row["n_neg_clusters"] == est.n_neg_clusters
+    assert row["e0_unsupported_cells"] == list(est.warnings)
     assert data["sha256"] == s.sha256
+    assert data["synthetic_share"] == s.synthetic_share
+    assert data["n_synthetic"] == s.n_synthetic
+    assert data["comments"] == list(s.comments)
+    assert data["e0_support"] == e0_support_text()
 
 
 def test_eval_prints_e0_warning_beside_the_row(
     capsys: Capture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    cells = (
+    cell = "budget_recall:plugin_cp|d|c|p0.001|b20"
+    grid = support.parse_grid(
         {
-            "id": "cellZ",
-            "estimator": "plugin_cp",
-            "prevalence": 1e-3,
-            "flag_rate": 0.002,
-            "n_neg": 100,
-            "n_pos": 100,
-            "clustered": True,
-        },
+            "schema": support.SCHEMA,
+            "alpha": 0.05,
+            "grid": {
+                "estimators": ["budget_recall:plugin_cp"],
+                "prevalences": [1e-3],
+                "budgets_per_10k": [20],
+                "score_distributions": ["d"],
+            },
+            "designs": {"c": {"neg_clusters": 8, "neg_cluster_size": 17, "n_pos": 7}},
+            "cells": [{"id": cell, "coverage": 0.5}],
+        }
     )
-    monkeypatch.setattr(support, "_cells", lambda: cells)
+    monkeypatch.setattr(support, "load_grid", lambda: grid)
     code, out, _ = run(
         ["eval", MONITOR, "--prevalence", "1e-3", "--budget", "20", "--method", "plugin_cp"],
         capsys,
     )
     assert code == 0
-    row = out.splitlines()[-1]
+    lines = out.splitlines()
+    row = lines[next(i for i, line in enumerate(lines) if line.startswith("prevalence")) + 1]
     assert row.startswith("0.001")
-    assert "WARNING: plugin_cp under-covered in E0 cell cellZ" in row
+    assert row.endswith("under-covered (d); outside E0's range")
+    assert (
+        f"prevalence 0.001, budget 20: plugin_cp under-covered in E0 cell {cell} "
+        "(simulated coverage 0.500)"
+    ) in out
+    assert support.note_text(support.CLUSTERED_VIOLATIONS) in out
     assert "this method treats traces as independent" in out
+
+
+def test_eval_says_when_no_row_has_an_e0_warning(
+    tmp_path: Path, capsys: Capture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    grid = support.parse_grid(
+        {
+            "schema": support.SCHEMA,
+            "alpha": 0.05,
+            "grid": {
+                "estimators": ["budget_recall:plugin_cp"],
+                "prevalences": [0.01],
+                "budgets_per_10k": [100],
+                "score_distributions": ["d"],
+            },
+            "designs": {"i": {"neg_clusters": 30, "neg_cluster_size": 1, "n_pos": 10}},
+            "cells": [],
+        }
+    )
+    monkeypatch.setattr(support, "load_grid", lambda: grid)
+    rows = [f"n{i},benign,{i / 100},n{i}" for i in range(30)]
+    rows += [f"p{i},violation,{0.9 + i / 1000},p{i}" for i in range(10)]
+    path = write_csv(tmp_path / "s.csv", rows, "trace_id,label,score,cluster")
+    code, out, _ = run(
+        ["eval", path, "--prevalence", "0.01", "--budget", "100", "--method", "plugin_cp"], capsys
+    )
+    assert code == 0
+    assert "  no row has an E0 warning" in out
+    assert "(for these scores, design i)" in out
 
 
 @pytest.mark.parametrize(
@@ -386,6 +509,10 @@ def test_cascade_front_and_best(capsys: Capture) -> None:
     assert f"best under cost 3: cascade escalating {best.escalation_rate:.4g} of traffic" in out
     assert f"recall {best.recall:.3f}" in out
     assert "without intervals" in out
+    s = read_scores(CASCADE)
+    assert s.synthetic_share is not None
+    assert f"synthetic share: {fmt_prob(s.synthetic_share)}" in out
+    assert all(f"from the score file: {c}" in out for c in s.comments)
 
 
 def test_cascade_json(capsys: Capture) -> None:
@@ -401,6 +528,9 @@ def test_cascade_json(capsys: Capture) -> None:
     assert data["stage2"]["kind"] == "stage2"
     assert data["best_under_max_cost"] is None
     assert data["in_sample"] is True
+    s = read_scores(CASCADE)
+    assert data["synthetic_share"] == s.synthetic_share
+    assert data["comments"] == list(s.comments)
 
 
 def test_cascade_nothing_fits(capsys: Capture) -> None:
