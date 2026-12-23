@@ -28,9 +28,9 @@ estimated threshold instead gets the rate in
 clusters.
 
 Statistical support for each method was validated by simulation (experiment
-E0); calls that the rule of prereg 0001 matches to a configuration where E0
-found under-coverage, or that lie outside what E0 tested, emit
-:class:`UnsupportedCellWarning` (see :mod:`baserate.estimate.support`).
+E0); calls that :mod:`baserate.estimate.support` matches to a configuration
+where E0 found under-coverage, or that lie outside what E0 tested, emit
+:class:`UnsupportedCellWarning`.
 """
 
 from __future__ import annotations

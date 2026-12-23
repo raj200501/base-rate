@@ -323,15 +323,18 @@ described below, which `eval` and the card only use when you ask for them.
   (`prereg/0001`), measured how often each method's intervals cover the true
   value on a grid of three prevalences, three budgets, three sample-size
   designs, and four score distributions; the package ships that grid and its
-  failing cells. Each row is matched to the grid by the rule E0 froze for the
-  main study: the nearest prevalence and budget on a log scale, and the
-  design with the same benign cluster structure whose sizes are closest on a
-  log scale. A row is flagged `under-covered` if the method failed there for
-  any of the four score distributions, because a real monitor's score
-  distribution is unknown. It is flagged `outside E0's range` when the data
-  have fewer than half the independent benign runs or violations of E0's
-  smallest design, when the prevalence or budget lies beyond the grid, when
-  violation trajectories share source runs (E0 simulated independent
+  failing cells. The rule prereg 0001 froze for the main study fixes the
+  design a row is matched to: the one with the same benign cluster structure
+  whose sizes are closest on a log scale. That rule takes the prevalence and
+  budget as they are, because every main-study estimate was on the grid. For
+  a prevalence or budget off the grid the library uses the nearest grid
+  point on a log scale; that is the library's own extension, not part of the
+  preregistered rule. A row is flagged `under-covered` if the method failed
+  there for any of the four score distributions, because a real monitor's
+  score distribution is unknown. It is flagged `outside E0's range` when the
+  data have fewer than half the independent benign runs or violations of
+  E0's smallest design, when the prevalence or budget lies beyond the grid,
+  when violation trajectories share source runs (E0 simulated independent
   violations only), or when the interval level is not the 95% E0 tested;
   coverage there is unknown, which is not evidence that the methods cover.
   `baserate.estimate.fixed_threshold` checks its intervals the same way, and

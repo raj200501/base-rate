@@ -7,15 +7,18 @@ grid, its designs, and the cells where a method under-covered in
 ``unsupported_cells.json`` (schema :data:`SCHEMA`), built from the banked E0
 summary by :mod:`baserate.estimate.support_build`.
 
-:func:`locate` places a call on the grid by the rule prereg 0001 froze for
-E2: the nearest grid prevalence and review budget on a log scale, and the
-design with the same benign cluster structure whose sizes (benign traces and
-violations) are closest on a log scale. The call relies on the cells there
-for every simulated score distribution, because a real monitor's score
-distribution is unknown. :func:`check` returns the failing cells among them
-and a note for each way the call lies outside what E0 tested (too few
-independent runs, a prevalence or budget beyond the grid, clustered
-violations, another interval level), and by default emits
+:func:`locate` places a call on the grid. The rule prereg 0001 froze for E2
+fixes the design: the one with the same benign cluster structure whose sizes
+(benign traces and violations) are closest on a log scale. That rule takes
+the call's prevalence and review budget as they are (every E2 call is on the
+grid). Snapping an off-grid prevalence or budget to the nearest grid point on
+a log scale is the library's own extension, not part of the preregistered
+rule; a value beyond the grid's range also gets a note. The call relies on
+the cells there for every simulated score distribution, because a real
+monitor's score distribution is unknown. :func:`check` returns the failing
+cells among them and a note for each way the call lies outside what E0
+tested (too few independent runs, a prevalence or budget beyond the grid,
+clustered violations, another interval level), and by default emits
 :class:`UnsupportedCellWarning` for each. :func:`outside_notes` gives the
 notes alone, which also covers a rule that flags nothing.
 """
@@ -245,7 +248,11 @@ def locate(
     n_pos_clusters: int | None = None,
     alpha: float | None = None,
 ) -> Location | None:
-    """Place a call on the E0 grid (the rule of prereg 0001).
+    """Place a call on the E0 grid.
+
+    The design follows the rule of prereg 0001 (:func:`closest_design`). An
+    off-grid prevalence or budget is snapped to the nearest grid point on a
+    log scale, which is the library's own extension of that rule.
 
     Args:
         method: Interval method name.
