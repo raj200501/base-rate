@@ -337,8 +337,10 @@ described below, which `eval` and the card only use when you ask for them.
   when violation trajectories share source runs (E0 simulated independent
   violations only), or when the interval level is not the 95% E0 tested;
   coverage there is unknown, which is not evidence that the methods cover.
-  `baserate.estimate.fixed_threshold` checks its intervals the same way, and
-  the approximate `jeffreys` and `cluster_bootstrap` methods warn when no
+  `baserate.estimate.fixed_threshold` checks its intervals the same way (a
+  threshold that flags nothing matches no E0 cell, because it reviews less
+  than any budget E0 tested, but keeps the other notes), and the
+  approximate `jeffreys` and `cluster_bootstrap` methods warn when no
   trajectory, or every one, is flagged, because their intervals are then
   narrower than exact bounds support.
 
