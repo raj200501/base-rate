@@ -215,10 +215,13 @@ print(baserate.more_runs_fpr(false_positives={{param:0}}, runs=scores.n_neg_clus
 ```
 
 Without the `cluster` column every trajectory counts as an independent run and the
-intervals are too narrow. The [usage guide](docs/USAGE.md) covers the file format, the
-output, and the [Python interface](docs/USAGE.md#from-python); the three
-[examples](examples/) run on recorded fixtures, and `baserate.traces.armour` converts
-Armour traces.
+intervals are too narrow. Three examples run on recorded fixtures:
+[`examples/evaluate_your_monitor.py`](examples/evaluate_your_monitor.py) (recall and
+precision at a budget, and a report card), [`examples/certify.py`](examples/certify.py)
+(the runs a claim needs), and [`examples/build_cascade.py`](examples/build_cascade.py) (a
+cascade front under a compute budget). The [usage guide](docs/USAGE.md) covers the file
+format, the output, and the [Python interface](docs/USAGE.md#from-python), and
+`baserate.traces.armour` converts Armour traces.
 
 ## Reproduce every figure and verify every claim
 
