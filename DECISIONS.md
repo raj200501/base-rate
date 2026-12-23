@@ -767,3 +767,17 @@ Outcome, added after the fixes: the refuters confirmed fifteen findings and refu
 and the session checked the finders' cosmetic findings itself. All are fixed or logged as
 N91 to N112 or as updates to existing ids, with a CORRECTIONS.md entry; no result number
 changed. N106 to N112 (small library output issues) stay open.
+
+## D47 (2026-12-23) A final check before the review, and main as a first-time reader sees it
+
+Recorded and committed before the workflow runs, as D34 did. The fixes of D46 (b76324f)
+rewrote README, REPORT, and code text, and earlier fix rounds introduced drift of their own
+(D45, D46). After main moves to b76324f under D46 point 3, the session runs one read-only
+workflow of at most six agents: two check every changed claim and record in b76324f against
+the banked artifacts, CORRECTIONS.md, and the review log; one checks the changed code; one
+audits public main as GitHub renders it, from screenshots, as a first-time reader would see
+it; and refuters try to refute what they find. It is development work under D28 point 3,
+not logged per call, and Raj's 2026-12-23 instruction to audit main as a first-time visitor
+would and fix it up covers it; nothing it reports counts as a review. Confirmed findings are
+fixed or logged as N113 onward before the 2026-12-24 (UTC) review. Then the session stops
+its self-paced loop and schedules that review as D45 planned.
