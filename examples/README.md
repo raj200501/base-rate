@@ -16,7 +16,7 @@ With uv, `uv run python examples/<name>.py` works the same way.
 
 | Script | Question it answers | Library calls |
 |---|---|---|
-| `examples/evaluate_your_monitor.py` | If humans review a fixed share of traffic, what share of violations does my monitor catch, and how many reviews are violations? | `baserate.scores.read_scores`, `baserate.estimate.recall_at_budget`, `baserate.card.build_card` |
+| `examples/evaluate_your_monitor.py` | If humans review a fixed share of traffic, what share of violations does my monitor catch, and how many reviews are violations? | `baserate.read_scores`, `baserate.evaluate`, `baserate.build_card` |
 | `examples/certify.py` | How many independent runs does a claim need, and how many more does an existing claim need? | `baserate.certify.zero_fp_runs`, `fpr_runs_for_power`, `joint_plan`, `more_runs_fpr` |
 | `examples/build_cascade.py` | If a cheap monitor screens everything and escalates a share to a costly one, which split gives the most recall for the compute? | `baserate.cascade.sweep_cascade`, `CascadeSweep.best_under` |
 
@@ -24,11 +24,13 @@ With uv, `uv run python examples/<name>.py` works the same way.
 
 Reads `examples/fixtures/monitor_scores.csv`, estimates recall and precision
 when 20 of every 10,000 trajectories are reviewed at a prevalence of 1 in
-1,000, and prints the full monitor report card: recall and precision at
-budgets of 5, 20, and 100 per 10,000 and prevalences of 1e-2, 1e-3, and 1e-4,
-the false-positive rate at the monitor's own decision threshold, and how many
-more benign runs a false-positive claim would need. The command-line
-equivalent is
+1,000 (`baserate.evaluate` counts each trace's source run for you), states the
+false-positive rate that budget sets and the threshold's own false-positive
+rate when frozen as a rule, and prints the full monitor report card: recall
+and precision at budgets of 5, 20, and 100 per 10,000 and prevalences of 1e-2,
+1e-3, and 1e-4, the false-positive rate at the monitor's own decision
+threshold, and how many more benign runs a false-positive claim would need.
+The command-line equivalent is
 
 ```
 baserate card examples/fixtures/monitor_scores.csv --name my-monitor --threshold 0.2

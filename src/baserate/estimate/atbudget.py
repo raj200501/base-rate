@@ -91,6 +91,11 @@ class Interval:
         if not self.lower <= self.upper:
             raise ValueError("interval lower end exceeds upper end")
 
+    def __str__(self) -> str:
+        """``estimate [lower, upper]``: 3 decimals, or 3 significant digits for tiny rates."""
+        fmt = ".3g" if 0.0 < self.upper < 0.01 else ".3f"
+        return f"{self.estimate:{fmt}} [{self.lower:{fmt}}, {self.upper:{fmt}}]"
+
 
 @dataclass(frozen=True)
 class BudgetEstimate:

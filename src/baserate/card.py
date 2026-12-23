@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -60,7 +61,27 @@ from baserate.estimate import (
     support,
 )
 from baserate.estimate.intervals import clopper_pearson, zero_event_upper
-from baserate.scores import ScoreSet
+from baserate.scores import ScoreSet, read_scores
+
+__all__ = [
+    "CARD_BUDGETS",
+    "CARD_PREVALENCES",
+    "CLUSTER_AWARE_METHODS",
+    "SCHEMA",
+    "BudgetRow",
+    "Card",
+    "CertificationGap",
+    "DataSummary",
+    "ThresholdSummary",
+    "budget_table",
+    "build_card",
+    "certification_gap",
+    "evaluate",
+    "render_json",
+    "render_markdown",
+    "summarize",
+    "threshold_summary",
+]
 
 SCHEMA = "baserate-card/1"
 """Schema id of the JSON card."""
@@ -605,6 +626,59 @@ def budget_table(
                 )
             )
     return tuple(rows)
+
+
+def evaluate(
+    scores: ScoreSet | str | os.PathLike[str],
+    prevalence: float | Sequence[float],
+    budget: float | Sequence[float],
+    *,
+    method: str = "composite",
+    alpha: float = 0.05,
+    reps: int = 1000,
+    seed: int = 0,
+) -> tuple[BudgetRow, ...]:
+    """Recall and precision at review budgets from a score set or score file.
+
+    The entry point for most Python use: it reads a score file when given a
+    path, passes every trace's cluster (and any sampling weights) to
+    :func:`baserate.estimate.recall_at_budget`, and returns one row per
+    prevalence and budget (prevalence-major). Each row holds recall and
+    precision with intervals, the false-positive rate the budget sets, the
+    threshold that meets the budget, the frozen threshold's false-positive
+    rate with exact cluster bounds, and the E0 support (collected on the row,
+    not emitted as warnings). It is :func:`budget_table` with scalar or
+    sequence settings.
+
+    Args:
+        scores: A :class:`baserate.scores.ScoreSet`, or the path of a score
+            file (read with :func:`baserate.scores.read_scores`).
+        prevalence: Deployment prevalence of violations, or several, each in
+            (0, 1).
+        budget: Review budget in reviews per 10,000 trajectories, or several,
+            each in (0, 10,000].
+        method: One of :data:`baserate.estimate.BUDGET_METHODS`.
+        alpha: Miss probability of each two-sided interval.
+        reps: Resamples for the resampling methods.
+        seed: Seed of each row's generator.
+
+    Returns:
+        The budget rows.
+
+    Raises:
+        ValueError: On a prevalence or budget out of range, an empty list of
+            either, or a score file error (:class:`baserate.scores.ScoreFileError`).
+    """
+    data = scores if isinstance(scores, ScoreSet) else read_scores(os.fspath(scores))
+    prevalences = (float(prevalence),) if isinstance(prevalence, int | float) else tuple(prevalence)
+    budgets = (float(budget),) if isinstance(budget, int | float) else tuple(budget)
+    if not prevalences or not budgets:
+        raise ValueError("need at least one prevalence and at least one budget")
+    if not all(0.0 < p < 1.0 for p in prevalences):
+        raise ValueError("every prevalence must be in (0, 1)")
+    if not all(0.0 < b <= PER for b in budgets):
+        raise ValueError(f"a budget is reviews per {PER:,} trajectories, in (0, {PER}]")
+    return budget_table(data, prevalences, budgets, method, alpha, reps, seed)
 
 
 def _cluster_counts(flags: NDArray[np.bool_], clusters: NDArray[np.str_]) -> tuple[int, int]:
