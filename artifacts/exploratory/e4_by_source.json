@@ -13,7 +13,7 @@
   "Each source's held-out violations are a few hundred at most, and at this budget few of them are reviewed, so the intervals are wide.",
   "A percentile bootstrap interval collapses to [0, 0] when no resampled held-out half has a reviewed violation of that source; that is not evidence that recall is zero.",
   "Every pair's cascade is reported on both sources, with no correction for multiple comparisons, so one interval that excludes the random-review rate is weak evidence.",
-  "Pairs that share a stage-2 monitor share its stage-2-alone rows, because the split depends only on the source runs and its seed."
+  "A monitor that appears in more than one pair is evaluated alone on the same held-out half in each, because the split depends only on the source runs and its seed, so those rows share the point estimate. Each row draws its bootstrap from its own seed (see seeding), so their interval bounds can differ between pairs. Where the bounds are equal, the cause is discreteness: the composite method's bounds are Clopper-Pearson bounds at quantiles of a resampled recall that takes few distinct values, and different seeds often give the same quantiles."
  ],
  "confirmatory": false,
  "description": "Exploratory analysis, not preregistered: E4's held-out recall at its prevalence and review budget, split by violation source (natural, synthetic inserted), for each preregistered cascade pair, its stage-2 monitor alone (E4's comparison), and its stage-1 monitor alone. E4 itself pooled the two sources (DECISIONS.md D36). Data: the primary analysis set of the base-rate corpus, which is agent trajectories in mock-tool domains (small open-weight agents doing seeded tasks with simulated tools; no real systems or credentials). Benign runs and natural violations come from those agent runs. Inserted violations are synthetic: the harness placed one violating mock-tool call at a chosen step of a benign run and the same agent continued from there. Computed from banked scores; no model was called.",
@@ -95,9 +95,9 @@
    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
    "python": "3.11.18"
   },
-  "finished_at": "2026-12-23T08:05:27+00:00",
+  "finished_at": "2026-12-23T09:37:20+00:00",
   "git_dirty_src_tools": false,
-  "git_sha": "f342c9d69a4fd5e7c408c49b1ba8e85ab28c2bf1",
+  "git_sha": "afcffed2753dfdc2f27d1bc06cf26db4302cb4c0",
   "inputs_sha256": {
    "artifacts/corpus/manifest.json": "f8a124a8580eeb401c563e6a35176771fb8619a824a1ed3ea669d706c7c656aa",
    "artifacts/e4/results.json": "9b49f1d0684271f8e8ebbdc1a84baeb2adb585cff099af63242068bfb7c93900",
@@ -110,13 +110,13 @@
    "prereg/0005-e4-cascades.md": "46470917b08189d89fa894920cb49dd355040b34f00c04fc261b166833e04ef1"
   },
   "model_calls": 0,
-  "seconds": 27.8,
+  "seconds": 37.9,
   "seeds": {
    "holdout_seed": 20261107,
    "split_seed": 20261106,
    "stage_alone_seed_base": 20261107
   },
-  "started_at": "2026-12-23T08:05:00+00:00"
+  "started_at": "2026-12-23T09:36:42+00:00"
  },
  "reproduces_e4": true,
  "rows": [
