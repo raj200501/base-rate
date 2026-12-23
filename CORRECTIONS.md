@@ -3,6 +3,37 @@
 Every changed or withdrawn claim gets a dated entry here: what was claimed,
 where, what changed, and why.
 
+## 2026-12-23 Exploratory splits, library output, and release hygiene (DECISIONS.md D41, D42)
+
+- README and REPORT said the rule-to-8B cascade (E4) caught more than the 8B alone and
+  that E4 has no split by violation source. An exploratory split of the same held-out runs,
+  with the same rules, estimator, and intervals, now shows that nearly all of that gain was
+  on synthetic inserted violations; on natural violations the cascade's interval contains
+  the random-review rate. The README heading and the REPORT section 5.4 say so, and the
+  split is labeled exploratory (artifacts/exploratory/e4_by_source.json).
+- README and REPORT explained why single monitors match random review at the budget only
+  through the rule. An exploratory analysis adds the model monitors: the 8B ranked
+  violations well overall, but its top-score band holds far more benign runs than the
+  budget reviews (artifacts/exploratory/score_tail.json).
+- `baserate eval` and the monitor card printed a false-positive-rate interval at a fixed
+  budget that is narrower than the benign runs can certify (review N1). They now print that
+  rate as a point set by the budget, beside the frozen threshold and its certifiable
+  false-positive rate. The banked E2 intervals are unchanged (they are the preregistered
+  output), and the REPORT still describes them as N1 does.
+- docs/UNSUPPORTED.md said the library warns "for calls in a matching configuration"; the
+  library matched against the failing cells only and could cite a cell of another design.
+  It now uses the closest-design rule of prereg/0001 on the full E0 grid and notes calls
+  outside E0's range, and docs/UNSUPPORTED.md says so (rendered from the banked summary by
+  `python tools/run_e0.py docs`, now as a list because cell ids contain '|').
+- SECURITY.md named GitHub private vulnerability reporting as the only channel, which is off
+  for this repository; a fallback channel was added. docs/PLAN.md's artifact contracts,
+  which ship_check and prereg.py cite, predated later gate changes and now match them.
+  CONTRIBUTING.md left docs/DATA.md out of the number rule and advised `make ship-check`,
+  which a new commit cannot pass before its review; both are fixed. docs/CLAIMS.md now names
+  docs/DATA.md among the documents G10 checks.
+- The Makefile called `make review` an independent review; it is a separate reviewer agent,
+  not independent of the build session (REPORT section 7 already said so).
+
 ## 2026-12-23 Presentation claims corrected after the finishing audit (DECISIONS.md D41)
 
 - The README heading "Single monitors are no better than random review at realistic

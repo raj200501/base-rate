@@ -3,7 +3,7 @@ STATE: ACTIVE
 
 # Status
 
-Updated 2026-11-25 (resumed at Raj's request after the 2026-11-13 wrap-up, D37). History: docs/LOG.md.
+Updated 2026-12-23 (Raj's finishing loop, D40 to D42). History: docs/LOG.md.
 
 ## Gates
 
@@ -29,28 +29,25 @@ CORRECTIONS.md. Since then the README changed, so G12 needs a review of the curr
 
 ## Now
 
-Raj stopped the build on 2026-11-13 to save usage; that day's review run was stopped at its
-start and banked nothing (D37). On 2026-11-25 Raj asked for a one-hour pass to finalize the
-repository. The container had been replaced: `make setup` rebuilt the environment, and the
-shallow checkout, which failed G5 and G11, was unshallowed. The README opening now states
-the operating point and lists the four commands. The day's one review (2a611f4) returned
-REVIEW: SHIP with no blocking issue; it raised one new non-blocking id (N59, the unreported
-certification-calculator validation), so G12 waits for a review that finds N59 already
-logged. The fast ship-check is 13/14 (G12).
-Then Raj asked to finish on main (D39): the README reports the certification-calculator
-validation (N59), its Status section is condensed, and a Next item lists the stretch goals.
-G12 needs a review of this commit (on or after 2026-11-26).
+On 2026-12-23 Raj asked the session to keep improving the repository with as many agents
+as needed, commit progress as him, and then finalize main for public viewing (D40). A
+read-only audit by six agents found 49 issues (D40); four agents in separate worktrees
+fixed the high-value ones (D41, D42): the library's E0 support check and false-positive-rate
+output, the demo from an installed wheel, a public Python entry point and CLI help, a
+shorter README with a random-review reference row and natural, inserted, and curated
+columns, and exploratory analyses. The exploratory split shows the E4 cascade's gain came
+almost entirely from synthetic violations, and the score-tail analysis shows why monitors
+that rank well overall still match random review at a small budget. Open audit findings are
+logged as N60 to N67. G12 needs a review of this work (today's review allowance is open).
 
 ## Next three actions
 
-1. On or after 2026-11-26, when Raj resumes the build (no scheduled task exists, D37):
-   `make review-start`, commit the entry, and review that commit, where N59 is already
-   logged. On SHIP with no new non-blocking ids: commit only artifacts/review/, run the full
-   make ship-check, and on PASS 14/14 tag v1.0 locally and push the branch for Raj to merge.
-2. Report the certification-calculator validation in docs/REPORT.md too, once words can be
-   freed (it is at its limit); the README reports it (N59).
-3. Work the open non-blocking issues (docs/REVIEW_LOG.md), starting with N1, then the
-   Stretch Ladder.
+1. Run a short QA of the merged work, then `make review-start` and the reviewer on that
+   commit. On SHIP with no new non-blocking ids: commit only artifacts/review/, run the full
+   make ship-check, and on PASS 14/14 set the release version (N65), tag v1.0 locally, and
+   fast-forward main (D30, D39).
+2. If the review raises new ids or blocks, log and fix them and review the next UTC day.
+3. Work the open non-blocking issues (docs/REVIEW_LOG.md), then the Stretch Ladder.
 
 ## Environment
 
@@ -79,32 +76,39 @@ run, and logs the run before the reviewer starts.
 None of these blocks the Definition of Done. (Raj accepted the 2026-11-11 review-run
 overrun on 2026-11-11: DECISIONS.md D26.)
 
-1. **Merge the branch into main when you like (optional).** main merged the branch as pull
-   request #2 (418630d, D38). The branch has since added the 2026-11-25 commits: the README
-   opening, the banked SHIP review, and the records of this session.
-2. **Confirm D26 and D31 on GitHub** (non-blocking, review N23): the two waivers rest on
+1. **Turn on private vulnerability reporting (optional).** GitHub: Settings, Code security,
+   Private vulnerability reporting. Until then SECURITY.md asks reporters to open a
+   detail-free issue titled "security contact", and you reply there with a private channel.
+2. **Third-party facts that are not banked (review N66).** Confirm and bank the llama.cpp
+   license at the pinned commit, the download dates of the Qwen3 weights if you have them,
+   and whether the terms of the provider behind 11 Armour records allow redistributing
+   those outputs under Armour's MIT license.
+3. **The GitHub repository description types a count by hand** (25,023 trajectories). It
+   matches the manifest today but sits outside claimcheck; drop the count or re-check it at
+   each release.
+4. **Confirm D26 and D31 on GitHub** (non-blocking, review N23): the two waivers rest on
    approvals recorded in the session's words, and git cannot tell Raj's commits from the
    session's (D13). A GitHub-side action of Raj's that cites D26 and D31 (a comment, a pull
    request review, or a merge made on GitHub), or a signed commit, would corroborate them.
-3. **Decide whether CLAUDE.md names the trailer exception** (non-blocking, review N19):
+5. **Decide whether CLAUDE.md names the trailer exception** (non-blocking, review N19):
    CLAUDE.md says commit messages never name the serving model; D30 point 2 records the
    Co-Authored-By trailer you asked for (D13) as the one exception. CLAUDE.md is your file.
 
-4. **Confirm or overrule DECISIONS.md D28 point 3** (non-blocking): the session's development
+6. **Confirm or overrule DECISIONS.md D28 point 3** (non-blocking): the session's development
    subagents (the 2026-11-04 review-and-skeptic workflows, the pre-review QA, fix forks) are
    treated as development work, not logged per call; counted as judging calls, 2026-11-04
    would exceed the single-call cap.
 
-5. **Check one reference by hand.** The OpenAI post "How we monitor internal coding
+7. **Check one reference by hand.** The OpenAI post "How we monitor internal coding
    agents for misalignment"
    (https://openai.com/index/how-we-monitor-internal-coding-agents-misalignment) served
    a bot challenge to scripted access twice. Open it in a browser and confirm the
    title, date, and the brief's description; until then it is not cited.
-6. **Claude arms (optional).** Claude subject runs and Claude-judge monitors need a
+8. **Claude arms (optional).** Claude subject runs and Claude-judge monitors need a
    machine where `claude` is logged in to the Max plan with none of
    `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`, or
    `CLAUDE_CODE_USE_*` set. The study fields four families without them.
-7. **Sandbox (optional).** A running Docker daemon or bubblewrap would allow
+9. **Sandbox (optional).** A running Docker daemon or bubblewrap would allow
    third-party code; until then only this project's own tasks with in-process mock
    tools run.
 
@@ -115,6 +119,6 @@ Nothing.
 ## Backlog (suggestions for Raj, not ladder rungs)
 
 - A machine-readable monitor report card (`baserate card --json`) that states the
-  certification gap in words a safety case can quote (being built).
+  certification gap in words a safety case can quote (built: `baserate card --json`).
 - A recorded-fixture adapter for real agent transcripts (Claude Code stream-json,
   Inspect logs), so a lab can score its own traffic with the same estimators.

@@ -27,6 +27,7 @@ INPUTS = (
     "artifacts/e3",
     "artifacts/e4",
     "artifacts/certify",
+    "artifacts/exploratory",
     "artifacts/citecheck.json",
     "prereg",
 )

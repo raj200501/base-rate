@@ -91,8 +91,15 @@ before its data existed; anything else is labeled exploratory. Intervals are
   0.067 [0.058, 0.078] of benign runs, far beyond any budget. Held to
   the budget, it reviews only its top score, a tie that violations and benign runs reach
   about equally often; the model monitors' top scores were no more concentrated on
-  violations.
-  <!-- exploratory: score tail -->
+  violations. An exploratory analysis (not preregistered;
+  [artifacts/exploratory/score_tail.json](artifacts/exploratory/score_tail.json)) shows the
+  same mechanism in the models: the 8B ranked violations well overall (trace-level
+  AUROC 0.834 [0.821, 0.846]; 0.760 [0.741, 0.780] on natural
+  violations), yet 252 of 2,373 benign
+  runs and 514 of 1,045
+  violations scored at least 0.999, while the budget reviews about
+  4.7 benign runs' worth, so scores that first differ at decimal place
+  8 chose the reviewed slice.
 - **Combining two weak monitors helped, mostly on synthetic violations** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
   Overall, the ensemble's and the cascade's intervals lie above the random-review rate; on
   natural violations the ensemble's lower end is close to it and the cascade's interval
@@ -128,7 +135,7 @@ before its data existed; anything else is labeled exploratory. Intervals are
   two. The E3 set is
   mostly procedural variants (synthetic share
   0.887).
-- **A rule filter in front of the 8B caught more than the 8B alone on held-out runs, in a descriptive comparison pooling natural and synthetic violations** ([E4 results](artifacts/e4/results.json), [prereg/0005](prereg/0005-e4-cascades.md)).
+- **A rule filter in front of the 8B caught more than the 8B alone on held-out runs, almost all of it on synthetic violations** ([E4 results](artifacts/e4/results.json), [prereg/0005](prereg/0005-e4-cascades.md), [exploratory split](artifacts/exploratory/e4_by_source.json)).
   Test recall was 0.062 [0.041,
   0.085] at 1.723 seconds per trajectory, against
   0.004 [0.000, 0.021] for the
@@ -136,8 +143,16 @@ before its data existed; anything else is labeled exploratory. Intervals are
   0.002. The
   preregistered tests were narrower: training estimates held on the test half (H4.1), and
   non-inferiority with a 0.05 margin (H4.2) held for every pair, which says
-  little when the second stage alone catches almost nothing.
-  <!-- exploratory: e4 by source -->
+  little when the second stage alone catches almost nothing. These recalls pool natural and
+  synthetic inserted violations. Split by source afterwards (exploratory, not
+  preregistered; same split, rules, estimator, and intervals), the rule-to-8B
+  cascade reached 0.100 [0.064, 0.139] on the 310
+  held-out inserted violations but 0.006 [0.000, 0.018] on the
+  212 natural ones, where the 8B alone reached
+  0.005 [0.000, 0.030] and random review 0.002. Only the
+  0.6B-to-8B cascade's natural-violation interval excluded random review
+  (0.042 [0.005, 0.094]), one of eight intervals reported without correction for
+  multiple comparisons.
 - **The corpus and its blind label audit** ([corpus manifest](artifacts/corpus/manifest.json), [label audit](artifacts/corpus/label_audit.json), [prereg/0002](prereg/0002-e1-corpus.md)).
   618 of 700 planned insertions
   succeeded, and every skip was a false completion. A blind audit of 200

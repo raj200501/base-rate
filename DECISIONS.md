@@ -638,3 +638,27 @@ files, then merges, verifies, and has the result reviewed:
    and null results keep their prominence (rule 3).
 4. Release hygiene: .gitignore for drafts and local settings, SECURITY.md, and the
    datasheet's third-party sources (rule 9), from banked provenance only.
+
+## D42 (2026-12-23) Choices made while acting on the finishing audit
+
+Recorded with the merge of the four worktrees (D41), before the next review.
+1. Library E0 support. `support.check` now picks the E0 design by the closest-design rule of
+   prereg/0001 on the full grid, as tools/analyze.py does for the banked E2 estimates (a
+   test checks they agree for all 540). It also notes calls outside E0's range: fewer than
+   half of E0's smallest design in independent benign or violation runs, a prevalence or
+   budget beyond the grid, clustered violations, or another alpha. The one-half threshold
+   is a library design choice, not preregistered. The packaged support data is built from
+   the banked E0 summary by `python -m baserate.estimate.support_build`, which
+   tools/run_e0.py now calls too.
+2. Exploratory analyses (rule 2). Both read only banked scores, labels, and E4's frozen
+   split and rules, and reuse tools/analyze.py's estimators without changing it. AUROC
+   intervals resample source runs (2,000 replicates, seed 20261223); the top-score band is
+   reported at several levels with 0.999 cited; the eight E4 by-source intervals carry no
+   multiplicity correction, and the text says so.
+3. Drafts for Raj (brief rule 8) still go in outbound/, but the folder's contents are
+   git-ignored now that the repository is public; outbound/.gitkeep stays tracked.
+4. Milestone tags (brief 10.2 step 8). The local tag v1.0 set at 19dbd5a on 2026-11-11 was
+   lost when the container was replaced, and the v0.1 and v0.5 milestones were never
+   tagged. Tags are local only and never pushed (10.1 step 11), so the session does not
+   recreate historical tags; v1.0 is set at the next 14/14 and Raj may push it.
+

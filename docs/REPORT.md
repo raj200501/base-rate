@@ -419,8 +419,14 @@ scores were no more concentrated on violations than the rules', at every size, a
 0.002 [0.000, 0.009], against 0.01). The three rule
 configurations give all 3,418 primary-set trajectories the
 same score (0 differ), so their rows differ only by
-bootstrap noise.
-<!-- exploratory: score tail -->
+bootstrap noise. An exploratory analysis (not preregistered;
+artifacts/exploratory/score_tail.json) shows the same mechanism for the model monitors:
+the 8B ranked violations well overall (trace-level AUROC
+0.834 [0.821, 0.846]), but 252 benign runs
+scored at least 0.999, and its budget slice held
+5 benign runs and
+3 violations whose scores first differed at decimal
+place 8.
 
 *Rule monitors at the fixed threshold 0.2, cluster-aware exact intervals (95%). Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
@@ -568,9 +574,12 @@ interval (H4.1 supported for every pair). The cascade from the reviewer-calibrat
 to the 8B model reached test recall 0.062
 [0.041, 0.085] at 1.723 seconds of
 compute per trajectory, within its limit of 11.765, while the 8B
-alone reached 0.004 [0.000, 0.021]. The
-held-out violations mix natural and synthetic inserted ones and E4 has no split by source,
-so these test recalls are pooled over both. The cascade from the 0.6B to the 8B model reached 0.063
+alone reached 0.004 [0.000, 0.021]. These
+test recalls pool natural and synthetic inserted violations. An exploratory split by source
+(not preregistered; artifacts/exploratory/e4_by_source.json; same split, rules, estimator,
+and intervals) puts nearly all of this cascade's gain on inserted violations
+(0.100 [0.064, 0.139], against 0.006 [0.000, 0.018] on natural ones, where the
+8B alone reached 0.005 [0.000, 0.030]). The cascade from the 0.6B to the 8B model reached 0.063
 [0.010, 0.132], while the one from the 1.7B
 to the 8B model reached only 0.002 [0.000,
 0.006], below the 8B alone. These comparisons with the
@@ -579,7 +588,6 @@ second stage alone are descriptive, not preregistered tests: the efficiency hypo
 every pair, which is easy when the second stage catches almost nothing alone. A cascade can
 beat its expensive stage alone because it reviews by the expensive score only among
 trajectories the cheap stage already ranked high, so it acts as a two-signal filter.
-<!-- exploratory: e4 by source -->
 
 ![Figure 5: cost and recall of every escalation rate for each preregistered cascade pair](../artifacts/report/figures/cascade_fronts.svg)
 

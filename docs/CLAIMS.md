@@ -2,7 +2,7 @@
 
 Non-negotiable 1 of the brief says every result number in a results document
 comes from a committed script and a banked artifact, and gate G10 runs
-`make claimcheck` and `make freshness` on README.md and docs/REPORT.md. This
+`make claimcheck` and `make freshness` on README.md, docs/REPORT.md, and docs/DATA.md. This
 page explains the mechanism those two targets check, for anyone who writes
 those documents.
 

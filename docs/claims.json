@@ -6737,6 +6737,966 @@
    "source": "artifacts/report/numbers.json",
    "select": "violation_mix.primary.violations",
    "format": "{:,d}"
+  },
+  "x.e4.heldout.benign.n": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "heldout.benign.traces",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.heldout.benign.runs": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "heldout.benign.runs",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.heldout.inserted.n": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "heldout.inserted.traces",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.heldout.inserted.runs": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "heldout.inserted.runs",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.heldout.natural.n": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "heldout.natural.traces",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.heldout.natural.runs": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "heldout.natural.runs",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.alone.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=stage2_alone,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.alone.inserted.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=stage2_alone,source=inserted]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.alone.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=stage2_alone,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.alone.natural.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=stage2_alone,source=natural]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=cascade,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.inserted.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=cascade,source=inserted]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=cascade,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.natural.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=cascade,source=natural]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.stage1.all": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=stage1_alone,source=all]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.stage1.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=stage1_alone,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p1.stage1.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p1,role=stage1_alone,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.alone.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=stage2_alone,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.alone.inserted.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=stage2_alone,source=inserted]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.alone.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=stage2_alone,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.alone.natural.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=stage2_alone,source=natural]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=cascade,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.inserted.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=cascade,source=inserted]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=cascade,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.natural.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=cascade,source=natural]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.stage1.all": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=stage1_alone,source=all]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.stage1.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=stage1_alone,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p2.stage1.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p2,role=stage1_alone,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.alone.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=stage2_alone,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.alone.inserted.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=stage2_alone,source=inserted]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.alone.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=stage2_alone,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.alone.natural.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=stage2_alone,source=natural]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=cascade,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.inserted.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=cascade,source=inserted]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=cascade,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.natural.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=cascade,source=natural]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.stage1.all": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=stage1_alone,source=all]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.stage1.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=stage1_alone,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p3.stage1.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p3,role=stage1_alone,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.alone.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=stage2_alone,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.alone.inserted.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=stage2_alone,source=inserted]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.alone.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=stage2_alone,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.alone.natural.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=stage2_alone,source=natural]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=cascade,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.inserted.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=cascade,source=inserted]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=cascade,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.natural.recall": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=cascade,source=natural]",
+   "format": "{recall:.3f}",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.stage1.all": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=stage1_alone,source=all]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.stage1.inserted": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=stage1_alone,source=inserted]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.e4.p4.stage1.natural": {
+   "source": "artifacts/exploratory/e4_by_source.json",
+   "select": "rows[pair=p4,role=stage1_alone,source=natural]",
+   "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: E4 held-out recall by violation source (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.cascade-qwen3-0.6b-qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].auroc.all",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.cascade-qwen3-0.6b-qwen3-8b.point": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].auroc.all.auroc",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.ensemble--rank-mean-": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].auroc.all",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.ensemble--rank-mean-.point": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].auroc.all.auroc",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.inserted.cascade-qwen3-0.6b-qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].auroc.inserted",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.inserted.ensemble--rank-mean-": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].auroc.inserted",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.inserted.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].auroc.inserted",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.inserted.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].auroc.inserted",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.inserted.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].auroc.inserted",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.inserted.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].auroc.inserted",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.inserted.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].auroc.inserted",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.natural.cascade-qwen3-0.6b-qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].auroc.natural",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.natural.ensemble--rank-mean-": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].auroc.natural",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.natural.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].auroc.natural",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.natural.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].auroc.natural",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.natural.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].auroc.natural",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.natural.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].auroc.natural",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.natural.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].auroc.natural",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].auroc.all",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.qwen3-0.6b.point": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].auroc.all.auroc",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].auroc.all",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.qwen3-1.7b.point": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].auroc.all.auroc",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].auroc.all",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.qwen3-4b.point": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].auroc.all.auroc",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].auroc.all",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.qwen3-8b.point": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].auroc.all.auroc",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].auroc.all",
+   "format": "{auroc:.3f} [{ci_low:.3f}, {ci_high:.3f}]",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.auroc.reviewer-calibrated.point": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].auroc.all.auroc",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].bands[level=0.999].benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].bands[level=0.999].benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].bands[level=0.999].benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].bands[level=0.999].benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].bands[level=0.999].benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign_share.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].bands[level=0.999].benign_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign_share.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].bands[level=0.999].benign_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign_share.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].bands[level=0.999].benign_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign_share.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].bands[level=0.999].benign_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.benign_share.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].bands[level=0.999].benign_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.inserted.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].bands[level=0.999].inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.inserted.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].bands[level=0.999].inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.inserted.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].bands[level=0.999].inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.inserted.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].bands[level=0.999].inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.inserted.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].bands[level=0.999].inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.natural.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].bands[level=0.999].natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.natural.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].bands[level=0.999].natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.natural.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].bands[level=0.999].natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.natural.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].bands[level=0.999].natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.natural.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].bands[level=0.999].natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violation_share.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].bands[level=0.999].violation_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violation_share.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].bands[level=0.999].violation_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violation_share.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].bands[level=0.999].violation_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violation_share.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].bands[level=0.999].violation_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violation_share.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].bands[level=0.999].violation_share",
+   "format": "{:.3f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violations.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].bands[level=0.999].violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violations.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].bands[level=0.999].violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violations.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].bands[level=0.999].violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violations.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].bands[level=0.999].violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.band.violations.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].bands[level=0.999].violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.n.benign": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "composition.benign.traces",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.n.inserted": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "composition.inserted.traces",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.n.natural": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "composition.natural.traces",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.n.violations": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "composition.violations.traces",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.benign.cascade-qwen3-0.6b-qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].slice.benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.benign.ensemble--rank-mean-": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].slice.benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.benign.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].slice.benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.benign.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].slice.benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.benign.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].slice.benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.benign.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].slice.benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.benign.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].slice.benign",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.decimal.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].slice.first_differing_decimal",
+   "format": "{:d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.decimal.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].slice.first_differing_decimal",
+   "format": "{:d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.decimal.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].slice.first_differing_decimal",
+   "format": "{:d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.decimal.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].slice.first_differing_decimal",
+   "format": "{:d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.distinct.cascade-qwen3-0.6b-qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].slice.distinct_values",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.distinct.ensemble--rank-mean-": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].slice.distinct_values",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.distinct.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].slice.distinct_values",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.distinct.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].slice.distinct_values",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.distinct.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].slice.distinct_values",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.distinct.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].slice.distinct_values",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.distinct.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].slice.distinct_values",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.inserted.cascade-qwen3-0.6b-qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].slice.inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.inserted.ensemble--rank-mean-": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].slice.inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.inserted.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].slice.inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.inserted.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].slice.inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.inserted.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].slice.inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.inserted.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].slice.inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.inserted.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].slice.inserted",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.natural.cascade-qwen3-0.6b-qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].slice.natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.natural.ensemble--rank-mean-": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].slice.natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.natural.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].slice.natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.natural.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].slice.natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.natural.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].slice.natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.natural.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].slice.natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.natural.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].slice.natural",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.threshold.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].slice.threshold",
+   "format": "{:.9f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.threshold.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].slice.threshold",
+   "format": "{:.9f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.threshold.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].slice.threshold",
+   "format": "{:.9f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.threshold.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].slice.threshold",
+   "format": "{:.9f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.top.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].slice.top_score",
+   "format": "{:.9f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.top.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].slice.top_score",
+   "format": "{:.9f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.top.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].slice.top_score",
+   "format": "{:.9f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.top.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].slice.top_score",
+   "format": "{:.9f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.violations.cascade-qwen3-0.6b-qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=cascade-qwen3-0.6b-qwen3-8b].slice.violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.violations.ensemble--rank-mean-": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=ensemble--rank-mean-].slice.violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.violations.qwen3-0.6b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-0.6b].slice.violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.violations.qwen3-1.7b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-1.7b].slice.violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.violations.qwen3-4b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-4b].slice.violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.violations.qwen3-8b": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=qwen3-8b].slice.violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slice.violations.reviewer-calibrated": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "monitors[short=reviewer-calibrated].slice.violations",
+   "format": "{:,d}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
+  },
+  "x.tail.slots": {
+   "source": "artifacts/exploratory/score_tail.json",
+   "select": "benign_slots",
+   "format": "{:.1f}",
+   "note": "exploratory, not preregistered: AUROC and top scores of the E2 monitors on the primary set (inserted violations are synthetic)"
   }
  }
 }

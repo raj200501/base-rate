@@ -61,7 +61,7 @@ secrets-scan: ## Scan tracked files and history for secrets
 budget: ## Show cash_usd and whether every cap was respected (the study's usage-cap audit)
 	$(RUN) python -m baserate.budget
 
-review: ## Independent review (headless opus, else the reviewer subagent)
+review: ## Review by a separate reviewer agent (headless opus, else the reviewer subagent)
 	python3 tools/review.py
 
 review-start: ## Check the daily review cap, log the reviewer-subagent run, then run the reviewer subagent

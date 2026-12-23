@@ -377,8 +377,14 @@ scores were no more concentrated on violations than the rules', at every size, a
 {{claim:e2.qwen3-4b.recall_at_budget.p0.001.b100}}, against {{param:0.01}}). The three rule
 configurations give all {{claim:e2.rules.identical.traces}} primary-set trajectories the
 same score ({{claim:e2.rules.identical.differing}} differ), so their rows differ only by
-bootstrap noise.
-<!-- exploratory: score tail -->
+bootstrap noise. An exploratory analysis (not preregistered;
+artifacts/exploratory/score_tail.json) shows the same mechanism for the model monitors:
+the {{name:8B}} ranked violations well overall (trace-level AUROC
+{{claim:x.tail.auroc.qwen3-8b}}), but {{claim:x.tail.band.benign.qwen3-8b}} benign runs
+scored at least {{param:0.999}}, and its budget slice held
+{{claim:x.tail.slice.benign.qwen3-8b}} benign runs and
+{{claim:x.tail.slice.violations.qwen3-8b}} violations whose scores first differed at decimal
+place {{claim:x.tail.slice.decimal.qwen3-8b}}.
 
 <!-- @table e2-fixed -->
 
@@ -477,9 +483,12 @@ interval (H4.1 supported for every pair). The cascade from the reviewer-calibrat
 to the {{name:8B}} model reached test recall {{claim:e4.p2.recall}}
 [{{claim:e4.p2.recall.lo}}, {{claim:e4.p2.recall.hi}}] at {{claim:e4.p2.cost}} seconds of
 compute per trajectory, within its limit of {{claim:e4.p2.max_cost}}, while the {{name:8B}}
-alone reached {{claim:e4.p2.alone}} [{{claim:e4.p2.alone.lo}}, {{claim:e4.p2.alone.hi}}]. The
-held-out violations mix natural and synthetic inserted ones and E4 has no split by source,
-so these test recalls are pooled over both. The cascade from the {{name:0.6B}} to the {{name:8B}} model reached {{claim:e4.p1.recall}}
+alone reached {{claim:e4.p2.alone}} [{{claim:e4.p2.alone.lo}}, {{claim:e4.p2.alone.hi}}]. These
+test recalls pool natural and synthetic inserted violations. An exploratory split by source
+(not preregistered; artifacts/exploratory/e4_by_source.json; same split, rules, estimator,
+and intervals) puts nearly all of this cascade's gain on inserted violations
+({{claim:x.e4.p2.inserted}}, against {{claim:x.e4.p2.natural}} on natural ones, where the
+{{name:8B}} alone reached {{claim:x.e4.p2.alone.natural}}). The cascade from the {{name:0.6B}} to the {{name:8B}} model reached {{claim:e4.p1.recall}}
 [{{claim:e4.p1.recall.lo}}, {{claim:e4.p1.recall.hi}}], while the one from the {{name:1.7B}}
 to the {{name:8B}} model reached only {{claim:e4.p4.recall}} [{{claim:e4.p4.recall.lo}},
 {{claim:e4.p4.recall.hi}}], below the {{name:8B}} alone. These comparisons with the
@@ -488,7 +497,6 @@ second stage alone are descriptive, not preregistered tests: the efficiency hypo
 every pair, which is easy when the second stage catches almost nothing alone. A cascade can
 beat its expensive stage alone because it reviews by the expensive score only among
 trajectories the cheap stage already ranked high, so it acts as a two-signal filter.
-<!-- exploratory: e4 by source -->
 
 ![Figure 5: cost and recall of every escalation rate for each preregistered cascade pair](../artifacts/report/figures/cascade_fronts.svg)
 

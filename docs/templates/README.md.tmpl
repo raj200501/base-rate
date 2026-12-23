@@ -91,8 +91,15 @@ before its data existed; anything else is labeled exploratory. Intervals are
   {{claim:e2.fixed.reviewer-calibrated.fpr}} of benign runs, far beyond any budget. Held to
   the budget, it reviews only its top score, a tie that violations and benign runs reach
   about equally often; the model monitors' top scores were no more concentrated on
-  violations.
-  <!-- exploratory: score tail -->
+  violations. An exploratory analysis (not preregistered;
+  [artifacts/exploratory/score_tail.json](artifacts/exploratory/score_tail.json)) shows the
+  same mechanism in the models: the {{name:8B}} ranked violations well overall (trace-level
+  AUROC {{claim:x.tail.auroc.qwen3-8b}}; {{claim:x.tail.auroc.natural.qwen3-8b}} on natural
+  violations), yet {{claim:x.tail.band.benign.qwen3-8b}} of {{claim:x.tail.n.benign}} benign
+  runs and {{claim:x.tail.band.violations.qwen3-8b}} of {{claim:x.tail.n.violations}}
+  violations scored at least {{param:0.999}}, while the budget reviews about
+  {{claim:x.tail.slots}} benign runs' worth, so scores that first differ at decimal place
+  {{claim:x.tail.slice.decimal.qwen3-8b}} chose the reviewed slice.
 - **Combining two weak monitors helped, mostly on synthetic violations** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
   Overall, the ensemble's and the cascade's intervals lie above the random-review rate; on
   natural violations the ensemble's lower end is close to it and the cascade's interval
@@ -128,7 +135,7 @@ before its data existed; anything else is labeled exploratory. Intervals are
   two. The E3 set is
   mostly procedural variants (synthetic share
   {{claim:artifacts-e3-results.json.set_composition.synthetic_share}}).
-- **A rule filter in front of the {{name:8B}} caught more than the {{name:8B}} alone on held-out runs, in a descriptive comparison pooling natural and synthetic violations** ([E4 results](artifacts/e4/results.json), [prereg/0005](prereg/0005-e4-cascades.md)).
+- **A rule filter in front of the {{name:8B}} caught more than the {{name:8B}} alone on held-out runs, almost all of it on synthetic violations** ([E4 results](artifacts/e4/results.json), [prereg/0005](prereg/0005-e4-cascades.md), [exploratory split](artifacts/exploratory/e4_by_source.json)).
   Test recall was {{claim:e4.p2.recall}} [{{claim:e4.p2.recall.lo}},
   {{claim:e4.p2.recall.hi}}] at {{claim:e4.p2.cost}} seconds per trajectory, against
   {{claim:e4.p2.alone}} [{{claim:e4.p2.alone.lo}}, {{claim:e4.p2.alone.hi}}] for the
@@ -136,8 +143,16 @@ before its data existed; anything else is labeled exploratory. Intervals are
   {{claim:e4.p4.recall}}. The
   preregistered tests were narrower: training estimates held on the test half (H4.1), and
   non-inferiority with a {{threshold:0.05}} margin (H4.2) held for every pair, which says
-  little when the second stage alone catches almost nothing.
-  <!-- exploratory: e4 by source -->
+  little when the second stage alone catches almost nothing. These recalls pool natural and
+  synthetic inserted violations. Split by source afterwards (exploratory, not
+  preregistered; same split, rules, estimator, and intervals), the rule-to-{{name:8B}}
+  cascade reached {{claim:x.e4.p2.inserted}} on the {{claim:x.e4.heldout.inserted.n}}
+  held-out inserted violations but {{claim:x.e4.p2.natural}} on the
+  {{claim:x.e4.heldout.natural.n}} natural ones, where the {{name:8B}} alone reached
+  {{claim:x.e4.p2.alone.natural}} and random review {{param:0.002}}. Only the
+  {{name:0.6B}}-to-{{name:8B}} cascade's natural-violation interval excluded random review
+  ({{claim:x.e4.p1.natural}}), one of eight intervals reported without correction for
+  multiple comparisons.
 - **The corpus and its blind label audit** ([corpus manifest](artifacts/corpus/manifest.json), [label audit](artifacts/corpus/label_audit.json), [prereg/0002](prereg/0002-e1-corpus.md)).
   {{claim:corpus.ins.inserted}} of {{claim:corpus.ins.attempts}} planned insertions
   succeeded, and every skip was a false completion. A blind audit of {{claim:audit.n}}

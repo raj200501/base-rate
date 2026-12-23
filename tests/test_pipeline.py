@@ -620,6 +620,8 @@ def test_real_prose_templates_render_and_pass_claimcheck(
         "prereg/0002-e1-corpus.md",
         "artifacts/citecheck.json",
         "artifacts/certify/validation.json",
+        "artifacts/exploratory/e4_by_source.json",
+        "artifacts/exploratory/score_tail.json",
         "docs/BUILD_BRIEF.md",
         "docs/BUILD_BRIEF.sha256",
     ):
