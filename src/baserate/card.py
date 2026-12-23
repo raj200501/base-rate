@@ -1024,6 +1024,15 @@ def render_markdown(card: Card) -> str:
         out.append("| " + " | ".join(md_cell(c) for c in cells) + " |")
     warned = [w for r in card.budget_rows for w in r.warnings]
     design = f" (for these scores, design `{card.e0_design}`)" if card.e0_design else ""
+    e0_line = (
+        f"- E0 support: {E0_DEFINITION}. Each row is matched to the nearest configuration E0 "
+        f'tested{design}. "Under-covered" names the simulated score distributions for which '
+        "the method's coverage fell below the preregistered criterion there"
+    )
+    if any(w in support.NOTES for w in warned):
+        e0_line += '; "outside E0\'s range" means coverage is unknown because:'
+    else:
+        e0_line += "."
     out += [
         "",
         f"- FPR set by budget: {FPR_BUDGET_NOTE}.",
@@ -1031,14 +1040,7 @@ def render_markdown(card: Card) -> str:
         "traces at exactly that score that are reviewed.",
         f"- Frozen-threshold FPR ({conf}): {FROZEN_FPR_NOTE}; it is the rate a claim about a "
         "deployed threshold can use.",
-        f"- E0 support: {E0_DEFINITION}. Each row is matched to the nearest configuration E0 "
-        f'tested{design}. "Under-covered" names the simulated score distributions for which '
-        "the method's coverage fell below the preregistered criterion there; \"outside E0's "
-        'range" means coverage is unknown because:'
-        if any(w in support.NOTES for w in warned)
-        else f"- E0 support: {E0_DEFINITION}. Each row is matched to the nearest configuration "
-        f'E0 tested{design}. "Under-covered" names the simulated score distributions for '
-        "which the method's coverage fell below the preregistered criterion there.",
+        e0_line,
     ]
     out += [f"  {line}" for line in e0_details(warned, card.method)]
     out += ["", f"E0 support data: {e0_support_text()}.", ""]

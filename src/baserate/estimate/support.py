@@ -224,7 +224,7 @@ def closest_design(n_neg: int, n_pos: int, clustered: bool) -> Design | None:
         ValueError: If a sample size is not positive.
     """
     if min(n_neg, n_pos) < 1:
-        raise ValueError("prevalence, flag rate, and sample sizes must be positive")
+        raise ValueError("sample sizes must be positive")
     pool = [d for d in load_grid().designs if d.clustered == clustered]
     if not pool:
         return None
@@ -269,7 +269,7 @@ def locate(
         ValueError: If a rate or a size is not positive.
     """
     if min(prevalence, flag_rate) <= 0:
-        raise ValueError("prevalence, flag rate, and sample sizes must be positive")
+        raise ValueError("prevalence and flag rate must be positive")
     grid = load_grid()
     estimator = f"{metric}:{method}"
     design = closest_design(n_neg, n_pos, clustered)
