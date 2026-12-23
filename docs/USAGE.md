@@ -300,8 +300,8 @@ described below, which `eval` and the card only use when you ask for them.
   Clopper-Pearson bounds on the violation clusters. Each of its four tails
   spends a quarter of `alpha`. Precision at an exact budget is a function of
   recall, so its interval follows from the recall interval. The
-  false-positive rate is one too: the budget sets it up to
-  `prevalence * recall`, so `eval` and the card show it as a point, because
+  false-positive rate is one too, because the budget sets it up to
+  `prevalence * recall`; `eval` and the card show it as a point, since
   bounds carried over from recall are not a certified false-positive rate.
   `--method` selects one of the other methods in
   `baserate.estimate.BUDGET_METHODS`; the docstring of
@@ -338,8 +338,8 @@ described below, which `eval` and the card only use when you ask for them.
   violations only), or when the interval level is not the 95% E0 tested;
   coverage there is unknown, which is not evidence that the methods cover.
   `baserate.estimate.fixed_threshold` checks its intervals the same way (a
-  threshold that flags nothing matches no E0 cell, because it reviews less
-  than any budget E0 tested, but keeps the other notes), and the
+  threshold that flags nothing matches no E0 cell, because it flags less
+  traffic than any budget E0 tested, but keeps the other notes), and the
   approximate `jeffreys` and `cluster_bootstrap` methods warn when no
   trajectory, or every one, is flagged, because their intervals are then
   narrower than exact bounds support.
@@ -371,11 +371,10 @@ print(baserate.more_runs_fpr(false_positives=0, runs=scores.n_neg_clusters, max_
 
 `evaluate` takes a single prevalence and budget (a Python or NumPy number) or
 lists or arrays of them and returns one row per pair. Intervals print as
-`estimate [lower, upper]`. With plain
-arrays, call `baserate.recall_at_budget` (budgets go through
-`baserate.flag_rate_from_budget`), and pass `neg_clusters` and `pos_clusters`
-whenever trajectories share source runs: without them every trajectory
-counts as an independent run and the intervals are too narrow.
+`estimate [lower, upper]`. With plain arrays, call `baserate.recall_at_budget`
+(budgets go through `baserate.flag_rate_from_budget`), and pass `neg_clusters`
+and `pos_clusters` whenever trajectories share source runs: without them every
+trajectory counts as an independent run and the intervals are too narrow.
 
 `examples/` has three runnable scripts that do this on recorded fixtures:
 `examples/evaluate_your_monitor.py`, `examples/certify.py`, and
