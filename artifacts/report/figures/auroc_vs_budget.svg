@@ -486,8 +486,8 @@ L 259.715151 107.09375
   </g>
   <g id="text_32">
    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.048 374.027859)">Exploratory, not preregistered (artifacts/exploratory/score_tail.json). AUROC is computed over all 3,418 primary-set trajectories, with a</text>
-   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.048 384.914344)">cluster-bootstrap 95% interval, while recall is E2's at the budget: the share of violations among the few reviewed trajectories. Primary set</text>
-   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.048 395.592234)">of the mock-tool corpus: 1,045 violations, 0.591 of them synthetic inserted.</text>
+   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.048 384.914344)">cluster-bootstrap 95% interval, while recall is E2's at the budget: the share of all violations that fall among the few reviewed</text>
+   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.048 395.592234)">trajectories. Primary set of the mock-tool corpus: 1,045 violations, 0.591 of them synthetic inserted.</text>
   </g>
  </g>
  <defs>

@@ -29,6 +29,8 @@ rank-mean ensemble of a rule monitor and the {{name:8B}} model, caught
 
 The agents are small local models in mock-tool domains, and the inserted violations are
 synthetic, so these numbers describe this corpus; the methods and tools are what transfer.
+Rule monitors and curated records come from Armour [@armour], the author's open framework
+for evaluating tool-using agents.
 
 **Quickstart** (Python {{version:3.11}} or later, `make`, and [uv](https://docs.astral.sh/uv/);
 everything runs offline after `make setup`):
@@ -60,8 +62,8 @@ because each shares its source run.
   runs in eight mock-tool domains and a few groups of Armour's records, expanded to
   {{claim:corpus.total.traces}} labeled trajectories by procedural variants and inserted
   violations (synthetic share {{claim:corpus.total.synthetic}}); the headline set keeps one
-  trajectory per independent run (synthetic share
-  {{claim:artifacts-e2-results.json.sets.primary.synthetic_share}}).
+  benign trajectory per independent run plus every natural and inserted violation
+  (synthetic share {{claim:artifacts-e2-results.json.sets.primary.synthetic_share}}).
 - **A study** ([technical report](docs/REPORT.md)): five preregistered experiments, E0 to
   E4: the interval methods checked by simulation, the corpus, the main study, threshold
   transfer, and cascades on held-out runs.
@@ -85,7 +87,8 @@ What this means for evaluating monitors (these monitors, this corpus):
 1. The far upper tail of the benign scores decides a monitor's value at a budget; balanced
    metrics, curated test sets, and fixed thresholds do not show it.
 2. A monitor that ranks well overall can still be worth only random review when many
-   benign runs tie or nearly tie at its top score.
+   benign runs tie or nearly tie at its top score (the {{name:8B}}, in an exploratory
+   analysis).
 3. Some combinations of weak monitors helped, mostly on synthetic violations, and others
    did not; report natural violations apart.
 4. Count independent runs, not trajectories, when certifying a false-positive rate.
@@ -127,7 +130,8 @@ What this means for evaluating monitors (these monitors, this corpus):
   {{name:8B}} reached recall {{claim:e4.p2.recall}} [{{claim:e4.p2.recall.lo}},
   {{claim:e4.p2.recall.hi}}] at {{claim:e4.p2.cost}} seconds per trajectory, against
   {{claim:e4.p2.alone}} [{{claim:e4.p2.alone.lo}}, {{claim:e4.p2.alone.hi}}] for the
-  {{name:8B}} alone. The cascade from the {{name:1.7B}} to the {{name:8B}} reached
+  {{name:8B}} alone, a descriptive comparison. The cascade from the {{name:1.7B}} to the
+  {{name:8B}} reached
   {{claim:e4.p4.recall}} [{{claim:e4.p4.recall.lo}}, {{claim:e4.p4.recall.hi}}], below the
   {{name:8B}} alone, and its interval and that of the {{name:0.6B}}-to-{{name:4B}} cascade
   ({{claim:e4.p3.recall}} [{{claim:e4.p3.recall.lo}}, {{claim:e4.p3.recall.hi}}]) contain
@@ -212,8 +216,9 @@ beside the frozen threshold's certifiable false-positive rate.
 Write your monitor's scores as a CSV with columns `trace_id`, `label` (benign or
 violation), `score`, and `cluster` (the independent run a trace came from); any monitor or
 agent framework works. From the command line, `baserate eval` (recall and precision at a
-budget), `baserate certify` (runs a claim needs), `baserate card` (a report card), and
-`baserate cascade` (cost-recall fronts) each take that file. From Python:
+budget), `baserate card` (a report card), and `baserate cascade` (cost-recall fronts; it
+also needs a `stage2_score` column) take that file, and `baserate certify` takes the rates
+you want to claim and prints the runs that claim needs. From Python:
 
 ```python
 import baserate
@@ -224,8 +229,8 @@ print(row.recall, row.precision, row.fpr_frozen, row.n_neg_clusters)
 print(baserate.more_runs_fpr(false_positives={{param:0}}, runs=scores.n_neg_clusters, max_fpr={{param:1e-3}}))
 ```
 
-Without the `cluster` column every trajectory counts as an independent run and the
-intervals are too narrow. Three examples run on recorded fixtures:
+The `cluster` column is required: if trajectories share source runs but each gets its own
+cluster, the intervals are too narrow. Three examples run on recorded fixtures:
 [`examples/evaluate_your_monitor.py`](examples/evaluate_your_monitor.py) (recall and
 precision at a budget, and a report card), [`examples/certify.py`](examples/certify.py)
 (the runs a claim needs), and [`examples/build_cascade.py`](examples/build_cascade.py) (a
@@ -233,7 +238,7 @@ cascade front under a compute budget). The [usage guide](docs/USAGE.md) covers t
 format, the output, and the [Python interface](docs/USAGE.md#from-python), and
 `baserate.traces.armour` converts Armour traces.
 
-## Reproduce every figure and verify every claim
+## Reproduce every figure and check every number
 
 ```bash
 make reproduce     # re-run the analyses from banked scores; fails on any difference
@@ -250,7 +255,7 @@ calls. `make ship-check` runs fourteen gates:
 | Offline demo, usable by others | golden demo output with no network, examples, package install |
 | Statistical engine (E0) | interval coverage recounted from banked simulation hits |
 | Corpus, main study, transfer and cascades | the E1 targets, and E2 to E4 checked against their preregistrations |
-| Claim integrity | every number a registered claim over a banked artifact, re-derived |
+| Claim integrity | every result number a registered claim over a banked artifact, re-derived; other numbers carry allowance tags |
 | Preregistration integrity | each plan committed before its data, checked from git history |
 | Review | a SHIP review by the reviewer agent (a separate context, the same model family) |
 | Documentation, hygiene | README and report structure, verified citations, secrets scan, usage caps |
@@ -298,9 +303,10 @@ all made before any monitor score existed, are in
 [prereg/0006](prereg/0006-e1-amendment-oracle.md) and
 [prereg/0007](prereg/0007-e1-amendment-insertion.md), and the double commit of
 [prereg/0003](prereg/0003-e2-main-study.md)), and smaller analysis choices are an open item
-in the [review log](docs/REVIEW_LOG.md). Model calls are capped in code
-([budget.toml](budget.toml)) and logged ([artifacts/usage/](artifacts/usage/)); no cash was
-spent, and overruns of the project's own review-run cap were waived by Raj Kashikar
+in the [review log](docs/REVIEW_LOG.md). The study's model calls and the review runs are
+capped in code ([budget.toml](budget.toml)) and logged ([artifacts/usage/](artifacts/usage/)),
+while the build's development subagents are recorded in [DECISIONS.md](DECISIONS.md) rather
+than logged per call; no cash was spent, and overruns of the project's own review-run cap were waived by Raj Kashikar
 ([budget_waivers.toml](budget_waivers.toml)). Every review, the blocking ones included, is
 kept in [artifacts/review/](artifacts/review/), and changed claims are dated in
 [CORRECTIONS.md](CORRECTIONS.md).

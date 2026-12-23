@@ -3,35 +3,51 @@
 Every changed or withdrawn claim gets a dated entry here: what was claimed,
 where, what changed, and why.
 
-## 2026-12-23 README claims restored after the day's review (review B8, B9)
+## 2026-12-23 README claims restored after the day's review (B8, B9) and a pre-review QA (D45)
 
 The D44 entry below said that no number changed and that every null and negative result
 stayed in the README. Both statements were wrong. The review of 69dad62 (blocking issues
-B8 and B9) found that the reorganized README had:
+B8 and B9) and a pre-review QA of bf115f4 (D45) found that the reorganized README had:
 
-- restored three wordings withdrawn earlier in this file: that the certification
+- restored five wordings withdrawn earlier in this file: that the certification
   calculators met their "confidence target" (many of those settings check power; it says
-  "confidence or power target" again), that every experiment was preregistered before its
+  "confidence or power target" again); that every experiment was preregistered before its
   data (it says again that each confirmatory experiment, E0 to E4, was, and that anything
-  else is labeled exploratory), and a typed count of waived review-run overruns (it names
-  budget_waivers.toml without a count again);
+  else is labeled exploratory); a typed count of waived review-run overruns (it names
+  budget_waivers.toml without a count again); a pitch whose interval claim was not scoped
+  to recall and precision (scoped again); and a gate table saying that every number is a
+  registered claim (it says every result number again; allowance tags carry the others);
 - dropped the E4 result that the cascade from the 1.7B reached less than the 8B alone, with
   an interval that contains the random-review rate, as the 0.6B-to-4B cascade's does, and
   the caveat that the H4.2 non-inferiority test says little when the second stage alone
-  catches almost nothing. Both are back, and the heading and lesson on combining monitors
-  now say that some combinations helped and others did not.
+  catches almost nothing. Both are back, the comparison with the 8B alone is called
+  descriptive again, and the heading and lesson on combining monitors now say that some
+  combinations helped and others did not.
 
-The same review's non-blocking findings changed more wording. The 8B's top band is a
-near-tie, not a tie (N77). The claim that every single monitor's interval contains the
-random-review rate is scoped to the table's setting, and the contrast that the 4B and 8B
-separated from the 0.6B on Armour's records but not on the agent runs is back (N73); the
-model-size sentence is scoped to the agent runs. The heading on checked methods names the
-intervals E0 checked and the label audit (N4). The build section no longer says the rules
-held throughout and names the smaller analysis choices as an open item again (N8). The
-pitch scopes its interval claim to recall and precision again. The headline table's
-caption gives the violations' synthetic share beside the set's and calls Armour's records
-generated (N48), and the table note and the limitations say that bootstrap interval ends
-carry Monte Carlo error (N78).
+The review's non-blocking findings changed more wording. The 8B's top band is a near-tie,
+not a tie (N77). The claim that every single monitor's interval contains the random-review
+rate is scoped to the table's setting, and the contrast that the 4B and 8B separated from
+the 0.6B on Armour's records but not on the agent runs is back (N73); the model-size
+sentence is scoped to the agent runs. The heading on checked methods names the intervals E0
+checked and the label audit (N4). The build section no longer says the rules held
+throughout and names the smaller analysis choices as an open item again (N8). The headline
+table's caption gives the violations' synthetic share beside the set's and calls Armour's
+records generated (N48), and the table note and the limitations say that bootstrap
+interval ends carry Monte Carlo error (N78).
+
+The QA's findings changed more (review log N79 to N90). The README introduces and cites
+Armour again; says that the headline set keeps one benign trajectory per run plus every
+violation; that the score file's cluster column is required; and which commands take that
+file; labels lesson 2 as resting on an exploratory analysis of the 8B; says that the
+study's model calls and the review runs are logged, while development subagents are
+recorded in DECISIONS.md; and its reproduce heading says numbers are checked, not every
+claim. The REPORT abstract scopes its null result to agent runs and gives the cascade from
+the 1.7B, and REPORT section 5.5 replaces a count written in words with "every E4 cascade
+but the one from the 1.7B to the 8B", in comparisons named as being with the second stage
+alone. The headline caption and the hero figure's note give the curated set's synthetic
+share, the hero figure's legend explains the line joining a monitor's two test sets, and
+the exploratory AUROC figure's note defines recall as the share of all violations caught,
+not a share of the reviewed trajectories.
 
 ## 2026-12-23 README front page reorganized for first-time readers (DECISIONS.md D44)
 

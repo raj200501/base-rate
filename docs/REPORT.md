@@ -14,7 +14,7 @@ violations and the number of trajectories humans can review, not its accuracy on
 balanced test set. base-rate is an open library that estimates recall, precision, and the
 false-positive rate at a fixed review budget and a stated prevalence, with budget-recall and
 fixed-threshold interval methods whose coverage a preregistered simulation checked, and
-with sample-size and cascade tools built on the same estimators. We apply it, in
+sample-size and cascade tools built on the same estimators. We apply it, in
 preregistered experiments, to 25,023 labeled trajectories from
 2,808 independent source runs of small local agents in eight
 mock-tool domains and a few groups of Armour's records (synthetic share
@@ -23,7 +23,7 @@ generated records), and to three Armour rule configurations, Qwen3 monitors from
 0.6B to 8B parameters, one ensemble, and one cascade.
 
 At 20 reviews per 10,000 trajectories and a prevalence of
-1e-3, no single monitor was distinguishable from random review; the best
+1e-3, no single monitor was distinguishable from random review on agent runs; the best
 combination, a rank-mean ensemble of a rule monitor and the 8B model, reached
 recall 0.069 [0.042, 0.102], mostly on synthetic
 inserted violations. Rule thresholds that catch 0.143 [0.122, 0.165]
@@ -35,22 +35,22 @@ kept the review load within a factor of two of the budget in only
 0.393 of domain pairs for a rule monitor and
 0.196 for the 0.6B model. On held-out data a
 cascade from a rule filter to the 8B model caught more than the 8B alone
-at a fraction of its compute, in a descriptive comparison that pools natural and synthetic
-inserted violations; an exploratory split by source puts almost all of the gain on the
+at a fraction of its compute, and one from the 1.7B caught less, in descriptive
+comparisons that pool natural and synthetic inserted violations; an exploratory split by source puts almost all of the gain on the
 synthetic ones.
 
 ## 1. Introduction
 
-Labs now run monitors over the traffic of their tool-using agents. The question a
+Labs now run monitors over their tool-using agents' traffic. The question a
 safety case needs answered about such a monitor is not its area under the curve on a
 balanced test set but closer to this: if one trajectory in ten thousand contains a real
 policy violation, and humans can review a fixed number per ten thousand, what fraction of
 violations gets caught, how quickly, at what compute cost, and with what confidence?
-Answering it needs estimates at the deployment prevalence and at the review budget a team
-can staff, and intervals that are honest about how few independent benign runs stand
-behind a false-positive rate.
+Answering it needs estimates at the deployment prevalence and the review budget a team
+can staff, with intervals honest about how few independent benign runs stand behind a
+false-positive rate.
 
-This report describes base-rate, an open library and a study that applies it to a
+This report describes base-rate, an open library and a study applying it to a
 purpose-built corpus of agent trajectories in mock-tool domains and to four monitor
 families: rule monitors, a size ladder of small open-weight models with one frozen prompt,
 an ensemble, and a cascade.
@@ -609,9 +609,10 @@ ones. Taken together they support three claims about these monitors on this corp
 monitor's value at a realistic review budget is decided by the extreme upper tail of its
 benign scores, which balanced metrics and fixed thresholds do not show; combining two weak
 signals helped at the same budget, mostly on synthetic inserted violations where E2 splits
-by source, both in E2's rank-mean ensemble and, in descriptive comparisons pooling natural
-and inserted violations, in three of the four E4 cascades (the one from the 1.7B
-to the 8B caught less than the 8B alone); and thresholds must be re-tuned
+by source, both in E2's rank-mean ensemble and, in descriptive comparisons with the second
+stage alone pooling natural and inserted violations, in every E4 cascade but the one from
+the 1.7B to the 8B, which caught less than the 8B alone; and
+thresholds must be re-tuned
 per domain because review load does not transfer. They do not support any claim about frontier agents, adversarial
 violations, or monitors with tuned prompts.
 

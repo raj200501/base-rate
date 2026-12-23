@@ -10,9 +10,9 @@
   "artifacts/report/figures/cascade_fronts.svg"
  ],
  "hashes": {
-  "artifacts/report/figures/auroc_vs_budget.svg": "57321a0bee5689ed20e779a09b399f35216b0560fffb9e9d4fa20130418bb6d0",
+  "artifacts/report/figures/auroc_vs_budget.svg": "2cff32039667444c58fd7eb8c0dfaf178d7b48b54289a5621cc6ae5830cb6d96",
   "artifacts/report/figures/cascade_fronts.svg": "642ec56855cc8207f2aceb8e9af46e75a95ad052249456ec0e0c185d05850f55",
-  "artifacts/report/figures/curated_vs_agent.svg": "694537be445da0a31894b9a183cc8be24fac746b2a158fb8f3780fed4b6fe78b",
+  "artifacts/report/figures/curated_vs_agent.svg": "ec35dc53827a51e6788fba9ebd76e85383a830a6e2927bfd0223a73696d2f234",
   "artifacts/report/figures/e0_coverage.svg": "4d3e7c4dc9c450076c1354a178977f1aa9edaf31272bdf0cec600c3a0803b017",
   "artifacts/report/figures/headline_recall.svg": "15e5a2840eb1db1f3baf078f3fba3885366b14b295492bd9979cfab7f542b2f9",
   "artifacts/report/figures/precision.svg": "acc282e7c62d3c19c59b19402c9f5bdf708a1a3fda9ce940014c06b6298e6723",
@@ -37,7 +37,7 @@
   "artifacts/report/tables/e3-pairs.md": "5ee277d8731736bf7ebedde784f8d4425a7dac588d74c3aaa77ed009e475e6aa",
   "artifacts/report/tables/e3.md": "8cf80b4dab86fe74cbe0f5a3cfb17a058ca6fa28fda22d8f1fccc97dba485102",
   "artifacts/report/tables/e4.md": "5bd01a103a9ecaeede4a639772f2ce31f3a41b20b732494b683cc1fdba12deee",
-  "artifacts/report/tables/readme-headline.md": "e260715e3905d0f76a3053c412936a2c41581897f54e1a2974300221da9fe4e0"
+  "artifacts/report/tables/readme-headline.md": "79169ee0125b71b93846be644d8d5255184ade0d05c01c1f72e73475250fd752"
  },
  "numbers": "artifacts/report/numbers.json",
  "tables": [

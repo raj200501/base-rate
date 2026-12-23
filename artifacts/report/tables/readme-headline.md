@@ -1,4 +1,4 @@
-*Recall at prevalence 1e-3 and 20 reviews per 10,000, estimate [95% interval]. Agent runs, primary set. Traces: 3,418 (2,373 benign; 427 natural and 618 synthetic inserted violations). Independent source runs: 2,800. Synthetic share: 0.181 of all traces, 0.591 of the violations. Curated records: Armour's generated violations and its own benign records, from 8 benign and 7 violation source clusters, fewer than any E0 design.*
+*Recall at prevalence 1e-3 and 20 reviews per 10,000, estimate [95% interval]. Agent runs, primary set. Traces: 3,418 (2,373 benign; 427 natural and 618 synthetic inserted violations). Independent source runs: 2,800. Synthetic share: 0.181 of all traces, 0.591 of the violations. Curated records: Armour's generated violations and its own benign records (synthetic share 0.956), from 8 benign and 7 violation source clusters, fewer than any E0 design.*
 
 | Monitor | Curated records (own benign set) | Agent runs: all violations | Natural | Synthetic inserted |
 |---|---|---|---|---|

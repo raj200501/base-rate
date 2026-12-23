@@ -142,7 +142,7 @@ def test_headline_caption_is_short_and_counts_the_sets(built: tuple[Path, Module
     text = _table(root, "readme-headline")
     caption = text.split("\n\n")[0]
     assert caption.startswith("*Recall at prevalence 1e-3 and 20 reviews per 10,000")
-    assert len(caption) < 430, len(caption)  # about three lines on a rendered README
+    assert len(caption) < 470, len(caption)  # about three lines on a rendered README
     assert "Traces: 3,418 (2,373 benign; 427 natural and 618 synthetic inserted" in caption
     # the all-violations column pools both sources, so give the violations' share too (N48)
     assert (
@@ -150,8 +150,10 @@ def test_headline_caption_is_short_and_counts_the_sets(built: tuple[Path, Module
         "0.591 of the violations." in caption
     )
     assert (
-        "Curated records: Armour's generated violations and its own benign records, "
-        "from 8 benign and 7 violation source clusters, fewer than any E0 design." in caption
+        # Armour's benign records are mostly synthetic too, so the set's share is given
+        "Curated records: Armour's generated violations and its own benign records "
+        "(synthetic share 0.956), from 8 benign and 7 violation source clusters, fewer than "
+        "any E0 design." in caption
     )
 
 
@@ -454,6 +456,11 @@ def test_hero_figure_puts_curated_records_beside_agent_runs(
     ]
     lo, hi = ax.get_xlim()
     assert ax.get_xscale() == "linear" and -0.05 < lo <= 0 and 1 <= hi < 1.05
+    # the gray line joining a monitor's two test sets is explained, not left to guess
+    legend = [t.get_text() for t in ax.get_legend().get_texts()]
+    assert "the same monitor on both test sets" in legend
+    note = " ".join(" ".join(t.get_text().split()) for t in captured["curated_vs_agent"].texts)
+    assert "0.956 of the curated set is synthetic" in note
     lines = {str(ln.get_gid()): ln for ln in ax.get_lines()}
     # the ensemble and the cascade were not run on the curated records: no point for them
     assert list(lines["curated"].get_xdata()) == [_recall(e2, m, "dataset") for m in SHOWN[:5]]
@@ -495,6 +502,9 @@ def test_auroc_figure_is_exploratory_and_pairs_one_e2_run(
     assert ys == [_recall(e2, m, "primary") for m in SHOWN]
     assert lines["random-review"].get_ydata()[0] == pytest.approx(0.002)
     assert lines["auroc-chance"].get_xdata()[0] == pytest.approx(0.5)
+    # recall is defined as recall (a share of all violations), not as precision
+    note = " ".join(" ".join(t.get_text().split()) for t in captured["auroc_vs_budget"].texts)
+    assert "the share of all violations that fall among the few reviewed trajectories" in note
     # an artifact computed from other E2 results is never drawn beside these
     shown = next(m for m in tail["monitors"] if m["monitor"] == "model:qwen3-8b-q4_k_m")
     shown["slice"]["recall"] += 0.001

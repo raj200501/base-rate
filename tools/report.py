@@ -47,6 +47,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import LineCollection
 from matplotlib.layout_engine import ConstrainedLayoutEngine
+from matplotlib.lines import Line2D
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = Path(os.environ.get("BASERATE_ROOT", REPO)).resolve()
@@ -539,10 +540,12 @@ def curated_vs_agent_note(
     lines = []
     found = clusters(e2, "dataset")
     if mix.get("dataset") and found:
+        share = e2.get("sets", {}).get("dataset", {}).get("synthetic_share")
+        synthetic = f"; {share:.3f} of the curated set is synthetic" if share is not None else ""
         lines.append(
             f"Curated records: Armour's {mix['dataset']['violations']:,d} generated violation "
             f"records scored against Armour's own benign records ({found[0]:,d} benign and "
-            f"{found[1]:,d} violation source clusters)."
+            f"{found[1]:,d} violation source clusters{synthetic})."
         )
     if mix.get("primary"):
         prim = mix["primary"]
@@ -664,8 +667,18 @@ def fig_curated_vs_agent(e2: dict[str, Any], nums: dict[str, Any] | None = None)
     ax.set_xticks(np.linspace(0, 1, 6))
     ax.set_xlabel("recall: the share of violations that the reviews catch")
     ax.text(rate + 0.012, -0.62, f"random review ({rate:g})", color=INK2, fontsize=8, va="center")
+    handles, labels = ax.get_legend_handles_labels()
+    handles.append(Line2D([], [], color=INK2, linewidth=1, alpha=0.45))
+    labels.append("the same monitor on both test sets")
     ax.legend(
-        loc="lower right", fontsize=8, frameon=True, framealpha=1, facecolor=SURFACE, edgecolor=GRID
+        handles,
+        labels,
+        loc="lower right",
+        fontsize=8,
+        frameon=True,
+        framealpha=1,
+        facecolor=SURFACE,
+        edgecolor=GRID,
     )
     fig.suptitle("Same monitors, two test sets", x=0.01, ha="left", fontsize=13, weight="bold")
     fig.text(
@@ -897,8 +910,9 @@ def fig_auroc_vs_budget(
     notes = [
         f"Exploratory, not preregistered ({TAIL}). AUROC is computed over all "
         f"{first['n_neg'] + first['n_pos']:,d} primary-set trajectories, with a cluster-bootstrap "
-        "95% interval, while recall is E2's at the budget: the share of violations among the "
-        "few reviewed trajectories." + (" " + mix_note(mix, "Primary set") if mix else "")
+        "95% interval, while recall is E2's at the budget: the share of all violations that "
+        "fall among the few reviewed trajectories."
+        + (" " + mix_note(mix, "Primary set") if mix else "")
     ]
     note = wrap_note(notes, 140)
     fig.text(0.01, 0.015, note, fontsize=7.5, color=INK2, va="bottom", linespacing=1.6)
@@ -1495,9 +1509,11 @@ def table_headline(
         below = (
             ", fewer than any E0 design" if e0_outside_tags(reg, e2, "dataset", e0_small) else ""
         )
+        dshare = set_tags(reg, E2_SRC, "sets.dataset")[2]
         cap += (
-            " Curated records: Armour's generated violations and its own benign "
-            f"records, from {tags[0]} benign and {tags[1]} violation source clusters{below}."
+            " Curated records: Armour's generated violations and its own benign records "
+            f"(synthetic share {dshare}), from {tags[0]} benign and {tags[1]} violation source "
+            f"clusters{below}."
         )
     title = (
         f"Recall at prevalence {p(fmt_prev(pv))} and {p(b)} reviews per {p('10,000')}, "

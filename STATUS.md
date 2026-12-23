@@ -3,7 +3,7 @@ STATE: ACTIVE
 
 # Status
 
-Updated 2026-12-23 (Raj's finishing loop, D40 to D42). History: docs/LOG.md.
+Updated 2026-12-23 (Raj's finishing loop, D40 to D45). History: docs/LOG.md.
 
 ## Gates
 
@@ -23,7 +23,7 @@ CORRECTIONS.md. Since then the README changed, so G12 needs a review of the curr
 | G9 Usable by others | passes | |
 | G10 Claim integrity | passes (claimcheck, freshness, reproduce) | |
 | G11 Preregistration integrity | passes | |
-| G12 Independent review | fails: HEAD differs from the last reviewed commit (2a611f4, SHIP) far beyond the paths a reviewed commit may differ in | a review of the current commit (today's allowance is open) |
+| G12 Independent review | fails: the latest review (of 69dad62, 2026-12-23) is BLOCK; its findings and the pre-review QA's are fixed or logged | a SHIP review of HEAD on 2026-12-24 (UTC), under the one-review-a-day cap |
 | G13 Documentation | passes | |
 | G14 Hygiene | passes; review-run overruns waived by Raj: 2026-11-11 (D25, D26) and 2026-11-12 (D31) | |
 
@@ -41,7 +41,7 @@ that rank well overall still match random review at a small budget. Open audit f
 logged as N60 to N67. A second pre-review QA found no blocking issue; its findings are fixed
 or logged as N68 to N76 (D43), `make reproduce` now also re-runs the exploratory analyses
 (PASS 6 checks), and the release version 1.0.0 is set before the review (D43). G12 needs a
-review of this work (today's review allowance is open). Raj then asked to finish on main
+review of this work. Raj then asked to finish on main
 for first-time readers (D44): the README now leads with the curated-versus-agent contrast,
 a hero figure of it, an exploratory AUROC figure, a reshaped headline table, a gate table, a
 section on how the project was built, and a roadmap. The day's one review (of 69dad62)
@@ -49,13 +49,17 @@ blocked: the polish had restored three wordings withdrawn in CORRECTIONS.md and 
 negative E4 result (B8, B9). Both are fixed with a CORRECTIONS.md entry that says the D44
 entry was wrong, the review's new non-blocking ids N77 and N78 are fixed and logged, and
 main is fast-forwarded to the fixed commit at a fast ship-check of 13/14 (D30, D39, D44).
-The next review is due on 2026-12-24 (UTC), under the one-review-a-day cap.
+A read-only pre-review QA (D45) then found a fourth restored withdrawn wording (the gate
+table's "every number a registered claim") and smaller issues; all are fixed or logged
+(N79 to N90), and CITATION.cff's release date moved to 2026-12-24 (D43). The next review is
+due on 2026-12-24 (UTC), under the one-review-a-day cap.
 
 ## Next three actions
 
 1. On 2026-12-24 (UTC): `make review-start` and the reviewer on HEAD. On SHIP with no new
    non-blocking ids: commit only artifacts/review/, run the full make ship-check, and on PASS
-   14/14 tag v1.0 locally and fast-forward main (D30, D39, D43, D44).
+   14/14 tag v1.0 locally and fast-forward main (D30, D39, D43, D44). If the release slips
+   past 2026-12-24, correct CITATION.cff's date-released before that day's review-start.
 2. If the review raises new ids or blocks, log and fix them and review the next UTC day.
 3. Work the open non-blocking issues (docs/REVIEW_LOG.md), then the Stretch Ladder.
 
@@ -81,7 +85,8 @@ session (no headless children). Development workflows are not logged per call (D
 3, for Raj to confirm): those through 2026-11-11 are listed in D28, the 2026-11-12
 pre-review QA in D34, and its documentation fork in D35; on 2026-12-23 the finishing audit,
 the four worktree agents, the second pre-review QA, and its two fix agents (D40, D41, D43),
-then the front-page research and first-visitor audit workflow and the figures agent (D44),
+then the front-page research and first-visitor audit workflow, the figures agent (D44), and
+the pre-review QA agent (D45),
 which Raj's instructions of that day cover. `make review-start` audits the
 ledger at the share in force (budget.toml records 0.2, D29) as it would stand with the new
 run, and logs the run before the reviewer starts.
@@ -96,7 +101,8 @@ overrun on 2026-11-11: DECISIONS.md D26.)
    detail-free issue titled "security contact", and you reply there with a private channel.
 2. **Third-party facts that are not banked (review N66).** Confirm and bank the llama.cpp
    license at the pinned commit, the download dates of the Qwen3 weights if you have them,
-   and whether the terms of the provider behind 11 Armour records allow redistributing
+   and whether the terms of the provider behind 22 Armour fixture records (11 of them in the corpus)
+   allow redistributing
    those outputs under Armour's MIT license.
 3. **The GitHub repository description types a count by hand** (25,023 trajectories). It
    matches the manifest today but sits outside claimcheck; drop the count or re-check it at
@@ -112,7 +118,7 @@ overrun on 2026-11-11: DECISIONS.md D26.)
 6. **Confirm or overrule DECISIONS.md D28 point 3** (non-blocking): the session's development
    subagents (the 2026-11-04 review-and-skeptic workflows, the pre-review QA, fix forks) are
    treated as development work, not logged per call; counted as judging calls, 2026-11-04
-   would exceed the single-call cap. The 2026-12-23 agents (D40 to D44) are classed the
+   would exceed the single-call cap. The 2026-12-23 agents (D40 to D45) are classed the
    same way (review N25).
 
 7. **Check one reference by hand.** The OpenAI post "How we monitor internal coding
