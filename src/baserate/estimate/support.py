@@ -214,6 +214,23 @@ def _within(value: float, grid: Sequence[float]) -> bool:
     return min(grid) * (1 - _TOL) <= value <= max(grid) * (1 + _TOL)
 
 
+def closest_design(n_neg: int, n_pos: int, clustered: bool) -> Design | None:
+    """The E0 design a sample relies on (the rule of prereg 0001).
+
+    The design with the same benign cluster structure and the smallest
+    log-scale distance in benign traces plus violations (ties by name).
+
+    Raises:
+        ValueError: If a sample size is not positive.
+    """
+    if min(n_neg, n_pos) < 1:
+        raise ValueError("prevalence, flag rate, and sample sizes must be positive")
+    pool = [d for d in load_grid().designs if d.clustered == clustered]
+    if not pool:
+        return None
+    return min(pool, key=lambda d: (_log_gap(d.n_neg, n_neg) + _log_gap(d.n_pos, n_pos), d.name))
+
+
 def locate(
     method: str,
     prevalence: float,
@@ -251,14 +268,13 @@ def locate(
     Raises:
         ValueError: If a rate or a size is not positive.
     """
-    if min(prevalence, flag_rate) <= 0 or min(n_neg, n_pos) < 1:
+    if min(prevalence, flag_rate) <= 0:
         raise ValueError("prevalence, flag rate, and sample sizes must be positive")
     grid = load_grid()
     estimator = f"{metric}:{method}"
-    pool = [d for d in grid.designs if d.clustered == clustered]
-    if estimator not in grid.estimators or not pool:
+    design = closest_design(n_neg, n_pos, clustered)
+    if estimator not in grid.estimators or design is None:
         return None
-    design = min(pool, key=lambda d: (_log_gap(d.n_neg, n_neg) + _log_gap(d.n_pos, n_pos), d.name))
     budget = flag_rate * PER
     p = _nearest(prevalence, grid.prevalences)
     b = _nearest(budget, grid.budgets_per_10k)

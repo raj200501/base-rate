@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import warnings
 from importlib import resources
 
 import numpy as np
 import pytest
 
+from baserate import _links
 from baserate import card as card_mod
 from baserate.card import (
     CARD_BUDGETS,
@@ -22,11 +24,15 @@ from baserate.card import (
     certification_gap,
     confidence_text,
     e0_cell_text,
+    e0_label,
     e0_support_source,
+    e0_support_text,
     fmt_interval,
     fmt_prob,
     fmt_small,
+    interval_dict,
     jsonable,
+    md_cell,
     method_note,
     render_json,
     render_markdown,
@@ -42,6 +48,7 @@ from baserate.estimate import (
     recall_at_budget,
     support,
 )
+from baserate.estimate.fixed import rate_interval
 from baserate.estimate.intervals import clopper_pearson, zero_event_upper
 from baserate.scores import ScoreSet
 
@@ -164,7 +171,8 @@ def test_e0_warnings_land_on_the_row(monkeypatch: pytest.MonkeyPatch) -> None:
     assert rows[0].warnings == (cell, support.CLUSTERED_VIOLATIONS)
     c = build_card(_clustered(), "m", prevalences=[1e-3], budgets=[20], reps=100)
     md = render_markdown(c)
-    assert f"composite under-covered in E0 cell {cell}" in md
+    assert "| under-covered (d); outside E0's range |" in md
+    assert f"  - `{cell}` (0.500)" in md
     assert support.note_text(support.CLUSTERED_VIOLATIONS) in md
     assert json.loads(render_json(c))["budget_table"][0]["e0_unsupported_cells"] == [
         cell,
@@ -397,3 +405,126 @@ def test_e0_source_is_the_packaged_one() -> None:
     assert card_mod.e0_support_source() in render_markdown(
         build_card(_clustered(), "m", reps=50, budgets=[20], prevalences=[1e-3])
     )
+
+
+# ------------------------------------------------- budget FPR, frozen threshold
+
+
+def _table_rows(md: str, header_start: str) -> tuple[list[str], list[list[str]]]:
+    """Header cells and body rows of the Markdown table whose header starts so."""
+    lines = md.splitlines()
+    i = next(k for k, line in enumerate(lines) if line.startswith(header_start))
+    split = re.compile(r"(?<!\\)\|")
+    header = [c.strip() for c in split.split(lines[i])[1:-1]]
+    rows = []
+    for line in lines[i + 2 :]:
+        if not line.startswith("|"):
+            break
+        rows.append([c.strip() for c in split.split(line)[1:-1]])
+    return header, rows
+
+
+def test_budget_fpr_is_a_point_set_by_the_budget_beside_the_frozen_threshold_fpr() -> None:
+    s = _clustered()
+    c = build_card(s, "m", reps=100, budgets=[20], prevalences=[1e-3])
+    (row,) = c.budget_rows
+    est = recall_at_budget(
+        s.neg,
+        s.pos,
+        1e-3,
+        0.002,
+        neg_clusters=s.neg_clusters,
+        pos_clusters=s.pos_clusters,
+        reps=100,
+        rng=np.random.default_rng(0),
+        warn=False,
+    )
+    assert row.fpr == est.fpr and row.fpr_frozen == est.fpr_frozen
+    assert row.frozen_fp_clusters == est.frozen_fp_clusters
+    assert row.fpr_frozen == rate_interval(s.neg >= row.threshold, s.neg_clusters, "cluster_cp")
+    header, rows = _table_rows(render_markdown(c), "| Prevalence")
+    assert "FPR [95%]" not in header and "FPR" not in [h.strip() for h in header]
+    cells = dict(zip(header, rows[0], strict=True))
+    assert cells["FPR set by budget"] == fmt_small(row.fpr.estimate)
+    assert cells["Threshold (ties reviewed)"] == f"{row.threshold:.4g} ({row.tie_fraction:.3f})"
+    assert row.fpr_frozen is not None
+    assert cells["Frozen-threshold FPR"] == fmt_interval(row.fpr_frozen, small=True)
+    md = render_markdown(c)
+    assert "not a certified false-positive rate" in md
+    assert "flag when score >= threshold" in md
+    data = json.loads(render_json(c))["budget_table"][0]
+    assert data["fpr"] == interval_dict(row.fpr)
+    assert "set by the budget" in data["fpr_note"]
+    assert data["fpr_frozen"] == interval_dict(row.fpr_frozen)
+    assert data["frozen_fp_clusters"] == row.frozen_fp_clusters
+
+
+def test_weighted_scores_have_no_frozen_threshold_fpr() -> None:
+    c = build_card(_clustered(weights=True), "m", reps=50, budgets=[20], prevalences=[1e-3])
+    assert c.budget_rows[0].fpr_frozen is None
+    header, rows = _table_rows(render_markdown(c), "| Prevalence")
+    assert dict(zip(header, rows[0], strict=True))["Frozen-threshold FPR"] == (
+        "not computed (weights)"
+    )
+    assert json.loads(render_json(c))["budget_table"][0]["fpr_frozen"] is None
+
+
+def test_every_markdown_table_row_has_the_header_width(monkeypatch: pytest.MonkeyPatch) -> None:
+    cell = "budget_recall:composite|d|c|p0.001|b20"
+    monkeypatch.setattr(support, "load_grid", lambda: _fake_grid(cell))
+    md = render_markdown(build_card(_clustered(), "m|x", reps=50, budgets=[20], prevalences=[1e-3]))
+    split = re.compile(r"(?<!\\)\|")
+    tables: list[list[str]] = []
+    for line in md.splitlines():
+        if line.startswith("|"):
+            tables[-1].append(line) if tables and tables[-1] else tables.append([line])
+        elif tables and tables[-1]:
+            tables.append([])
+    for table in (t for t in tables if t):
+        widths = {len(split.split(line)) for line in table}
+        assert len(widths) == 1, table
+    assert md_cell("a|b") == "a\\|b"
+
+
+def test_e0_support_is_defined_with_cells_listed_below_the_table(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cell = "budget_recall:composite|d|c|p0.001|b20"
+    monkeypatch.setattr(support, "load_grid", lambda: _fake_grid(cell))
+    c = build_card(_clustered(), "m", reps=50, budgets=[20], prevalences=[1e-3])
+    md = render_markdown(c)
+    header, rows = _table_rows(md, "| Prevalence")
+    label = dict(zip(header, rows[0], strict=True))["E0 support"]
+    assert label == e0_label(c.budget_rows[0].warnings) == "under-covered (d); outside E0's range"
+    assert "E0 is base-rate's preregistered simulation" in md
+    assert f"- `{cell}`" in md  # outside the table: no escaping
+    assert support.note_text(support.CLUSTERED_VIOLATIONS) in md
+    assert _links.UNSUPPORTED in md
+    assert e0_support_text() in md
+    assert c.e0_design == "c"
+
+
+def test_e0_labels() -> None:
+    assert e0_label(()) == "no warning"
+    assert e0_label((support.WEIGHTED,)) == "weighted design"
+    cells = ("budget_recall:x|a|n|p0.1|b5", "budget_recall:x|b|n|p0.1|b5")
+    assert e0_label(cells) == "under-covered (a, b)"
+    assert e0_label((*cells, support.OUTSIDE_BENIGN)) == "under-covered (a, b); outside E0's range"
+
+
+def test_e0_support_text_names_the_package_and_the_repository() -> None:
+    text = e0_support_text()
+    assert "packaged with baserate" in text
+    assert e0_support_source() in text and _links.REPOSITORY in text
+
+
+def test_threshold_section_reports_e0_support() -> None:
+    c = build_card(_clustered(), "m", threshold=0.5, reps=50, budgets=[20], prevalences=[1e-3])
+    assert c.threshold is not None
+    assert support.OUTSIDE_BENIGN in c.threshold.warnings
+    md = render_markdown(c)
+    section = md[md.index("## Decision threshold") : md.index("## Certification gap")]
+    assert "E0 support:" in section
+    assert support.note_text(support.OUTSIDE_BENIGN) in section
+    data = json.loads(render_json(c))["decision_threshold"]
+    assert support.OUTSIDE_BENIGN in data["e0_unsupported_cells"]
