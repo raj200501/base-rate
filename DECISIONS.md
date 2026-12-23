@@ -595,3 +595,16 @@ main is updated by the procedure of D30 (fast-forward only, make ci on a fresh c
 claimcheck and freshness). G12 still needs a review of the new commit, which today's review
 allowance no longer covers, so main carries a fast ship-check of 13/14 until that review.
 
+
+## D40 (2026-12-23) Agents for the finishing audit
+
+Recorded before acting. On 2026-12-23 Raj asked the session to "keep going with as many
+agents as you need to finish this up till its genuinely undeniably impressive keep finding
+ways to improve it and audit it to find new ways then implement that" (verbatim excerpt),
+to commit progress as him, and then to finalize main and clean the repository up for
+public viewing. The session therefore runs read-only audit workflows of development agents
+(first impression for an engineer, usability on a fresh clone, statistics, code quality,
+release hygiene, claim honesty) and implements the findings it verifies. Like the earlier
+development workflows, they are not logged per call (D28 point 3), and Raj's instruction
+now covers them; capped runs (make review, headless children) stay logged and capped at
+CAP_SHARE 0.2 (D9, D29), and every section 9 rule holds.
