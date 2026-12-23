@@ -159,9 +159,9 @@ What this means for evaluating monitors (these monitors, this corpus):
   contains the random-review rate, and none lies above it at any prevalence or budget; at 100 reviews per
   10,000 the 1.7B and 4B intervals lie below it
   (0.000 [0.000, 0.004] and
-  0.002 [0.000, 0.009], against 0.01). Model size
-  did not clearly help at one frozen prompt: the preregistered crossing rule picks the
-  8B rung, but its interval overlaps the rules'.
+  0.002 [0.000, 0.009], against 0.01). On the agent
+  runs, model size did not clearly help at one frozen prompt: the preregistered crossing
+  rule picks the 8B rung, but its interval overlaps the rules'.
 - **Review load did not transfer across domains; prevalence transfer held** ([E3 results](artifacts/e3/results.json), [prereg/0004](prereg/0004-e3-transfer.md)).
   A threshold tuned in one domain kept the review load within a factor of two of the budget
   in another for 0.393 of domain pairs (rule)
