@@ -968,16 +968,29 @@ def e0_label(warned: Sequence[str]) -> str:
 
 
 def e0_details(warned: Sequence[str], method: str) -> list[str]:
-    """Bullet lines that spell out E0 labels: notes in words, then failing cells."""
+    """Bullet lines that spell out the E0 labels of :func:`e0_label`, in its order.
+
+    The failing cells with their simulated coverage; then, only if a note
+    other than the weighted design is present, what ``outside E0's range``
+    stands for; then the weighted design in a sentence of its own.
+    """
     notes = [w for w in dict.fromkeys(warned) if w in support.NOTES]
     cells = [w for w in dict.fromkeys(warned) if w not in support.NOTES]
-    out = [f"- {support.note_text(n)}." for n in notes]
+    out: list[str] = []
     if cells:
         out.append(f"- {method} under-covered in these E0 cells (simulated coverage):")
         grid = support.load_grid()
         for c in cells:
             coverage = grid.failing.get(c)
             out.append(f"  - `{c}`" + ("" if coverage is None else f" ({coverage:.3f})"))
+    outside = [n for n in notes if n != support.WEIGHTED]
+    if outside:
+        out.append('- "Outside E0\'s range" means coverage is unknown because:')
+        out += [f"  - {support.note_text(n)}." for n in outside]
+    if support.WEIGHTED in notes:
+        out.append(
+            f'- "Weighted design" means coverage is unknown: {support.note_text(support.WEIGHTED)}.'
+        )
     return out
 
 
@@ -1061,12 +1074,8 @@ def render_markdown(card: Card) -> str:
     e0_line = (
         f"- E0 support: {E0_DEFINITION}. Each row is matched to the nearest configuration E0 "
         f'tested{design}. "Under-covered" names the simulated score distributions for which '
-        "the method's coverage fell below the preregistered criterion there"
+        "the method's coverage fell below the preregistered criterion there."
     )
-    if any(w in support.NOTES for w in warned):
-        e0_line += '; "outside E0\'s range" means coverage is unknown because:'
-    else:
-        e0_line += "."
     out += [
         "",
         f"- FPR set by budget: {FPR_BUDGET_NOTE}.",

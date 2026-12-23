@@ -503,6 +503,70 @@ def test_e0_support_is_defined_with_cells_listed_below_the_table(
     assert c.e0_design == "c"
 
 
+def _weighted_independent() -> ScoreSet:
+    """2,000 independent benign traces and 100 independent violations, with sampling weights."""
+    rng = np.random.default_rng(1)
+    neg, pos = rng.beta(2, 6, 2000), rng.beta(6, 2, 100)
+    n = neg.size + pos.size
+    ids = tuple(f"t{i}" for i in range(n))
+    return ScoreSet(
+        trace_ids=ids,
+        labels=("benign",) * neg.size + ("violation",) * pos.size,
+        scores=np.r_[neg, pos],
+        clusters=ids,
+        weights=rng.uniform(0.5, 2.0, n),
+        synthetic=None,
+        source="synthetic-test-scores",
+    )
+
+
+WEIGHTED_LINE = (
+    f'  - "Weighted design" means coverage is unknown: {support.note_text(support.WEIGHTED)}.'
+)
+OUTSIDE_LINE = '  - "Outside E0\'s range" means coverage is unknown because:'
+
+
+def test_a_weighted_design_alone_is_not_explained_as_outside_e0s_range() -> None:
+    c = build_card(_weighted_independent(), "m", method="plugin_cp", reps=50)
+    warned = [w for r in c.budget_rows for w in r.warnings]
+    assert [n for n in support.NOTES if n in warned] == [support.WEIGHTED]
+    assert any(w not in support.NOTES for w in warned)  # plugin_cp under-covers in some cells
+    assert not any("outside E0's range" in e0_label(r.warnings) for r in c.budget_rows)
+    md = render_markdown(c)
+    assert "outside e0's range" not in md.lower()
+    lines = md.splitlines()
+    assert WEIGHTED_LINE in lines
+    i = lines.index("  - plugin_cp under-covered in these E0 cells (simulated coverage):")
+    assert lines[i - 1].startswith("- E0 support: ") and lines[i - 1].endswith(" there.")
+
+
+def test_outside_and_weighted_notes_are_explained_apart_from_the_failing_cells() -> None:
+    c = build_card(_clustered(weights=True), "m", reps=50, budgets=[20], prevalences=[1e-3])
+    (row,) = c.budget_rows
+    assert support.WEIGHTED in row.warnings and support.OUTSIDE_BENIGN in row.warnings
+    lines = render_markdown(c).splitlines()
+    i = lines.index(OUTSIDE_LINE)
+    reasons: list[str] = []
+    for line in lines[i + 1 :]:
+        if not line.startswith("    - "):
+            break
+        reasons.append(line)
+    outside = [n for n in support.NOTES if n in row.warnings and n != support.WEIGHTED]
+    assert reasons == [f"    - {support.note_text(n)}." for n in outside]
+    assert WEIGHTED_LINE in lines
+
+
+def test_the_threshold_section_explains_its_labels_like_the_budget_table() -> None:
+    c = build_card(_clustered(), "m", threshold=0.5, reps=50, budgets=[20], prevalences=[1e-3])
+    assert c.threshold is not None
+    md = render_markdown(c)
+    section = md[md.index("## Decision threshold") : md.index("## Certification gap")]
+    lines = section.splitlines()
+    assert f"- E0 support: {e0_label(c.threshold.warnings)}." in lines
+    assert OUTSIDE_LINE in lines
+    assert f"    - {support.note_text(support.OUTSIDE_BENIGN)}." in lines
+
+
 def test_e0_labels() -> None:
     assert e0_label(()) == "no warning"
     assert e0_label((support.WEIGHTED,)) == "weighted design"

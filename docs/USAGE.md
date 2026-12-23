@@ -259,9 +259,11 @@ is at most `prevalence / b`, so at a budget far above the prevalence most
 reviews are of benign trajectories however good the monitor is.
 The last column is a short E0 support label: `under-covered (...)` names the
 simulated score distributions for which the interval method fell short at the
-matched E0 configuration, and `outside E0's range` means the data lie outside
-what E0 tested. The bullets under the table spell out each note and failing
-cell and say where the E0 data come from.
+matched E0 configuration, `outside E0's range` means the data lie outside
+what E0 tested, and `weighted design` means the scores carry sampling
+weights, which E0 did not simulate. The bullets under the table list the
+failing cells and explain each label that appears, and the line below them
+says where the E0 data come from.
 
 **Decision threshold.** When `--threshold` is given: the false-positive rate
 and recall when trajectories scoring at or above it are flagged, with exact
