@@ -3,6 +3,54 @@
 Every changed or withdrawn claim gets a dated entry here: what was claimed,
 where, what changed, and why.
 
+## 2026-12-23 Claims corrected after the QA panel of 66e2010 (DECISIONS.md D46)
+
+A read-only QA panel (D46; review log N91 to N112) found more wording that had drifted
+from what the artifacts and earlier corrections support. No result number changed.
+
+- The D44 entry below said that E4's count of by-source intervals without a multiplicity
+  correction moved to the report, where it was already stated. The report never stated the
+  one by-source result above random review, that only the natural-violation interval of
+  E4's cascade from the 0.6B to the 8B lay above it, and D44 had removed it from the README.
+  The README states it again, noting that no interval was corrected for multiple
+  comparisons, and gives that cascade's pooled recall (N73). Where the README says
+  a cascade's natural interval contains the random-review rate, it now names E2's cascade.
+- REPORT section 5.2 said, from D43, that the model monitors' budget slices caught no more
+  violations than the rules' at every size. The 8B's point estimates were higher at 5 and
+  20 reviews per 10,000, with overlapping intervals; the sentence now says that no model's
+  budget recall clearly exceeded the rules' (N93).
+- D41 dropped, with no entry here, the README's note that Armour's generated records are
+  the kind the rules were built for (added on 2026-11-12, N3). The README's curated-records
+  bullet and the hero figure's note say it again.
+- The README's study bullet said the interval methods were checked by simulation; it names
+  the budget-recall and fixed-threshold methods again (N4). Its E3 bullet says thresholds
+  need re-tuning per domain for these monitors on this corpus (N49). Its heading on curated
+  records names the rules and the larger models rather than all monitors, since the 0.6B
+  caught none of the curated violations (N50). Lesson 3 and the E4 heading say the other
+  combinations were not distinguishable from random review, not that they did not beat it
+  (N95). The precision result says that it pools natural and synthetic inserted violations,
+  and the REPORT abstract calls its fixed-threshold recall a share of all violations (N48).
+- The D45 fix of N80 still said that the headline set keeps one benign trajectory per run;
+  natural-violation runs contribute no benign trajectory. The README defines the primary set
+  with the REPORT's wording (N80, N91).
+- The B8 and B9 entry below said of the 1.7B cascade's result and the H4.2 caveat that both
+  are back. The caveat was restored, but the README before D44 gave only the 1.7B cascade's
+  estimate; its interval, and the statement that the 0.6B-to-4B cascade's interval contains
+  the random-review rate, are new to the README (N103). STATUS.md, D45, and the review log
+  called the gate table's wording the fourth restored one; by that entry's count it is the
+  fifth (N88).
+- The REPORT says why single monitors catch so little at the budget, not why they fail
+  (N96); that precision falls with prevalence for every monitor with nonzero recall (N97);
+  and that every preregistered outcome is in its tables or the files they cite (N98). The
+  headline table's note and the hero figure's note say the three rule configurations do not
+  all score the curated records the same, since two give the same estimate (N99). The
+  datasheet's relabeling table is titled as counting changed labels or first violating
+  steps (N100). The Makefile help for claimcheck no longer says that every number traces to
+  an artifact (N94).
+- `baserate eval` and the card printed budget thresholds rounded to 4 significant digits,
+  so a threshold near 1 printed as 1 and named another rule when passed back as
+  --threshold; docs/USAGE.md now says thresholds are printed in full (N92).
+
 ## 2026-12-23 README claims restored after the day's review (B8, B9) and a pre-review QA (D45)
 
 The D44 entry below said that no number changed and that every null and negative result

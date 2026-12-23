@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from baserate.card import (
     fmt_interval,
     fmt_prob,
     fmt_small,
+    fmt_threshold,
     interval_dict,
 )
 from baserate.cascade import sweep_cascade
@@ -28,7 +30,7 @@ from baserate.certify import (
     zero_fp_runs,
     zero_miss_runs,
 )
-from baserate.estimate import flag_rate_from_budget, recall_at_budget, support
+from baserate.estimate import Interval, flag_rate_from_budget, recall_at_budget, support
 from baserate.scores import read_scores
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -173,7 +175,7 @@ def test_eval_rows_show_the_budget_fpr_as_a_point_and_the_frozen_threshold_fpr(
     assert est.fpr_frozen is not None
     assert f"  {fmt_small(est.fpr.estimate)}  " in row
     assert fmt_interval(est.fpr, small=True) not in row
-    assert f"{est.point.threshold:.4g} ({est.point.tie_fraction:.3f})" in row
+    assert fmt_threshold(est.point.threshold, est.point.tie_fraction) in row
     assert fmt_interval(est.fpr_frozen, small=True) in row
 
 
@@ -595,6 +597,42 @@ def test_cascade_usage_errors(capsys: Capture) -> None:
 
 
 # ------------------------------------------------------------------- card
+
+
+def test_threshold_printed_by_eval_names_the_rule_whose_fpr_it_prints(
+    capsys: Capture, tmp_path: Path
+) -> None:
+    # scores near 1 that differ past the fourth significant digit, as a model's
+    # probability-weighted scores do: a rounded threshold would print as "1"
+    lines = ["trace_id,label,score,cluster"]
+    for i in range(400):
+        lines.append(f"b{i},benign,{1 - (i % 50 + 1) * 1e-9!r},cb{i}")
+    for j in range(40):
+        lines.append(f"v{j},violation,{1 - (j % 10 + 1) * 1e-9!r},cv{j}")
+    scores = tmp_path / "near_one.csv"
+    scores.write_text("\n".join(lines) + "\n")
+    code, out, _ = run(["eval", str(scores), "--prevalence", "1e-3", "--budget", "20"], capsys)
+    assert code == 0
+    table = out.splitlines()
+    row = table[next(i for i, line in enumerate(table) if line.startswith("prevalence")) + 1]
+    printed = re.search(r"(\S+) \((\S+)\)", row)
+    assert printed is not None
+    code, out, _ = run(
+        ["eval", str(scores), "--prevalence", "1e-3", "--budget", "20", "--json"], capsys
+    )
+    exact = json.loads(out)["rows"][0]
+    assert float(printed.group(1)) == exact["threshold"] != 1.0
+    # fed back as the card's decision threshold, it gives the row's frozen-threshold FPR
+    code, out, _ = run(
+        ["card", str(scores), "--name", "t", "--threshold", printed.group(1)], capsys
+    )
+    assert code == 0
+    frozen = exact["fpr_frozen"]
+    want = fmt_interval(
+        Interval(frozen["estimate"], frozen["lower"], frozen["upper"], "cluster_cp", 0.05),
+        small=True,
+    )
+    assert f"- False-positive rate: {want} (" in out
 
 
 def test_card_markdown(capsys: Capture) -> None:

@@ -3,7 +3,7 @@ STATE: ACTIVE
 
 # Status
 
-Updated 2026-12-23 (Raj's finishing loop, D40 to D45). History: docs/LOG.md.
+Updated 2026-12-23 (Raj's finishing loop, D40 to D46). History: docs/LOG.md.
 
 ## Gates
 
@@ -23,7 +23,7 @@ CORRECTIONS.md. Since then the README changed, so G12 needs a review of the curr
 | G9 Usable by others | passes | |
 | G10 Claim integrity | passes (claimcheck, freshness, reproduce) | |
 | G11 Preregistration integrity | passes | |
-| G12 Independent review | fails: the latest review (of 69dad62, 2026-12-23) is BLOCK; its findings and the pre-review QA's are fixed or logged | a SHIP review of HEAD on 2026-12-24 (UTC), under the one-review-a-day cap |
+| G12 Independent review | fails: the latest review (of 69dad62, 2026-12-23) is BLOCK; its findings and those of two pre-review QAs are fixed or logged | a SHIP review of HEAD on 2026-12-24 (UTC), under the one-review-a-day cap |
 | G13 Documentation | passes | |
 | G14 Hygiene | passes; review-run overruns waived by Raj: 2026-11-11 (D25, D26) and 2026-11-12 (D31) | |
 
@@ -35,9 +35,9 @@ read-only audit by six agents found 49 issues (D40); four agents in separate wor
 fixed the high-value ones (D41, D42): the library's E0 support check and false-positive-rate
 output, the demo from an installed wheel, a public Python entry point and CLI help, a
 shorter README with a random-review reference row and natural, inserted, and curated
-columns, and exploratory analyses. The exploratory split shows the E4 cascade's gain came
-almost entirely from synthetic violations, and the score-tail analysis shows why monitors
-that rank well overall still match random review at a small budget. Open audit findings are
+columns, and exploratory analyses. The exploratory split puts almost all of the
+rule-to-8B cascade's gain on synthetic violations, and the score-tail analysis shows, for
+the 8B, where the budget's slice falls. Open audit findings are
 logged as N60 to N67. A second pre-review QA found no blocking issue; its findings are fixed
 or logged as N68 to N76 (D43), `make reproduce` now also re-runs the exploratory analyses
 (PASS 6 checks), and the release version 1.0.0 is set before the review (D43). G12 needs a
@@ -48,11 +48,14 @@ section on how the project was built, and a roadmap. The day's one review (of 69
 blocked: the polish had restored three wordings withdrawn in CORRECTIONS.md and dropped a
 negative E4 result (B8, B9). Both are fixed with a CORRECTIONS.md entry that says the D44
 entry was wrong, the review's new non-blocking ids N77 and N78 are fixed and logged, and
-main is fast-forwarded to the fixed commit at a fast ship-check of 13/14 (D30, D39, D44).
-A read-only pre-review QA (D45) then found a fourth restored withdrawn wording (the gate
-table's "every number a registered claim") and smaller issues; all are fixed or logged
-(N79 to N90), and CITATION.cff's release date moved to 2026-12-24 (D43). The next review is
-due on 2026-12-24 (UTC), under the one-review-a-day cap.
+main moved to 4ecba46 at a fast ship-check of 13/14 (D30, D39, D44). A read-only pre-review
+QA (D45) then found a fifth restored withdrawn wording (the gate table's "every number a
+registered claim") and smaller issues (N79 to N90), and a QA panel of eight agents (D46)
+found more drift: a by-source E4 result D44 had dropped, a REPORT sentence that was wrong
+for the 8B, and eval thresholds rounded so that the card named another rule (N91 to N112).
+All are fixed or logged with CORRECTIONS.md entries, CITATION.cff's release date is
+2026-12-24 (D43), and main moves to the fixed commit by D30's procedure (D46). The next
+review is due on 2026-12-24 (UTC), under the one-review-a-day cap.
 
 ## Next three actions
 
@@ -85,9 +88,9 @@ session (no headless children). Development workflows are not logged per call (D
 3, for Raj to confirm): those through 2026-11-11 are listed in D28, the 2026-11-12
 pre-review QA in D34, and its documentation fork in D35; on 2026-12-23 the finishing audit,
 the four worktree agents, the second pre-review QA, and its two fix agents (D40, D41, D43),
-then the front-page research and first-visitor audit workflow, the figures agent (D44), and
-the pre-review QA agent (D45),
-which Raj's instructions of that day cover. `make review-start` audits the
+then the front-page research and first-visitor audit workflow, the figures agent (D44), the
+pre-review QA agent (D45), and the QA panel of eight agents (D46), which Raj's instructions
+of that day cover. `make review-start` audits the
 ledger at the share in force (budget.toml records 0.2, D29) as it would stand with the new
 run, and logs the run before the reviewer starts.
 
@@ -118,7 +121,7 @@ overrun on 2026-11-11: DECISIONS.md D26.)
 6. **Confirm or overrule DECISIONS.md D28 point 3** (non-blocking): the session's development
    subagents (the 2026-11-04 review-and-skeptic workflows, the pre-review QA, fix forks) are
    treated as development work, not logged per call; counted as judging calls, 2026-11-04
-   would exceed the single-call cap. The 2026-12-23 agents (D40 to D45) are classed the
+   would exceed the single-call cap. The 2026-12-23 agents (D40 to D46) are classed the
    same way (review N25).
 
 7. **Check one reference by hand.** The OpenAI post "How we monitor internal coding

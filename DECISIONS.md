@@ -731,8 +731,9 @@ ids before the review, and nothing it reports counts as a review. After the QA t
 stops its self-paced loop and schedules one message to itself for shortly after 00:00 UTC
 on 2026-12-24, which runs that day's single review and, on SHIP with no new ids, the brief
 10.6 final sequence (full ship-check, the local v1.0 tag, and main by the procedure of D30).
-Outcome, added after the QA: it found a fourth withdrawn wording restored by D44 (B8 again)
-and smaller issues, logged as N79 to N90 or as updates to existing ids and all fixed the
+Outcome, added after the QA: the QA checked bf115f4, which is 4ecba46 plus this entry. It
+found a fifth withdrawn wording restored by D44 (B8 again; first written here as a fourth,
+corrected by D46's panel, N88, N104) and smaller issues, logged as N79 to N90 or as updates to existing ids and all fixed the
 same day (CORRECTIONS.md). CITATION.cff's date-released moved to 2026-12-24, the earliest
 day a release can follow a SHIP review (D43 point 1).
 
@@ -762,3 +763,7 @@ such workflow here before it runs, was not kept for this one.
    "every number", and model calls "capped in code ... and logged"), so main moves again,
    by the same procedure, to the commit with this workflow's fixes, and once more after a
    SHIP review. docs/LOG.md records each move.
+Outcome, added after the fixes: the refuters confirmed fifteen findings and refuted three,
+and the session checked the finders' cosmetic findings itself. All are fixed or logged as
+N91 to N112 or as updates to existing ids, with a CORRECTIONS.md entry; no result number
+changed. N106 to N112 (small library output issues) stay open.

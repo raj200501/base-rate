@@ -27,7 +27,7 @@ At {{param:20}} reviews per {{param:10,000}} trajectories and a prevalence of
 combination, a rank-mean ensemble of a rule monitor and the {{name:8B}} model, reached
 recall {{claim:e2.ensemble--rank-mean-.recall_at_budget.p0.001.b20}}, mostly on synthetic
 inserted violations. Rule thresholds that catch {{claim:e2.fixed.reviewer-calibrated.recall}}
-of violations flag {{claim:e2.fixed.reviewer-calibrated.fpr}} of benign runs, far more than
+of all violations flag {{claim:e2.fixed.reviewer-calibrated.fpr}} of benign runs, far more than
 any budget studied allows. The rule monitors and the {{name:4B}} and {{name:8B}} models
 reached recall near one, with wide intervals, on Armour's curated records, so results on
 curated records said little about value on agent traffic. Thresholds tuned in one domain
@@ -36,7 +36,7 @@ kept the review load within a factor of two of the budget in only
 {{claim:e3.H3.1-qwen3-0.6b-q8_0.share}} for the {{name:0.6B}} model. On held-out data a
 cascade from a rule filter to the {{name:8B}} model caught more than the {{name:8B}} alone
 at a fraction of its compute, and one from the {{name:1.7B}} caught less, in descriptive
-comparisons that pool natural and synthetic inserted violations; an exploratory split by source puts almost all of the gain on the
+comparisons that pool natural and synthetic inserted violations; an exploratory split by source puts almost all the gain on the
 synthetic ones.
 
 ## 1. Introduction
@@ -160,14 +160,14 @@ resample source runs within each class: the cluster bootstrap and the Bayesian b
 {{name:[@rubin-1981]}} at cluster level. The last, called composite, takes threshold uncertainty
 from resampling benign source runs and combines it with exact Clopper-Pearson bounds on
 the violation sample at the extreme thresholds, spending a quarter of the miss
-probability on each of the four tails.
+probability on each of four tails.
 
 At a fixed threshold, the cluster-aware exact method bounds the false-positive rate from
 above with Clopper-Pearson on the source runs that contain any flagged trace, and bounds
 recall from below with the runs whose traces are all flagged. With zero false positives
 in $n$ independent runs, the exact one-sided upper bound at {{param:95%}} is
 {{param:1 - 0.05^(1/n)}}, close to {{param:3/n}} (the rule of three {{name:[@hanley-lippman-hand-1983]}}). No
-false-positive rate in this report is stated more tightly than the independent benign
+false-positive rate here is stated more tightly than the independent benign
 runs behind it allow.
 
 Recall at a budget depends only on the score tail around the threshold, so the resampling
@@ -272,7 +272,7 @@ The confirmatory experiments, E0 to E4, were preregistered: the hypotheses or es
 metrics, analysis plan, thresholds, sample sizes, seeds, exclusions, and stopping rules
 were committed under prereg/ before any data they govern existed, and `make
 prereg-verify` checks from git history that every artifact citing a preregistration was
-first committed after it was frozen. Anything else in this report is labeled exploratory.
+first committed after it was frozen. Anything else is labeled exploratory.
 
 E0 (prereg/0001-e0-statistical-engine.md) simulates the budget-recall and
 fixed-threshold interval methods on a grid of score distributions (two binormal
@@ -404,7 +404,7 @@ every prevalence studied, so the threshold is set by the benign scores alone.
 
 *† The estimate relies on an E0 cell where the interval method undercovered.*
 
-**Why single monitors fail at the budget.** The rule monitors are informative at their own
+**Why single monitors catch so little at the budget.** The rule monitors are informative at their own
 threshold but not at the top of the benign tail. At the fixed threshold, each rule
 configuration caught a modest share of violations while flagging benign runs at several
 times the largest budget studied (table below; for the reviewer-calibrated configuration,
@@ -413,8 +413,8 @@ recall {{claim:e2.fixed.reviewer-calibrated.recall}} and false-positive rate
 highest scores. For a rule monitor those form a tie at its maximum score, which a violation
 is about as likely as a benign run to receive, so randomizing within the tie returns the
 review rate. The model monitors
-read one frozen prompt and return the probability-weighted digit; on this corpus their budget
-slices caught no more violations than the rules', at every size, and at
+read one frozen prompt and return the probability-weighted digit; on this corpus no
+model's budget recall clearly exceeded the rules', and at
 {{param:100}} reviews the {{name:1.7B}} and {{name:4B}} fell below random review
 ({{claim:e2.qwen3-1.7b.recall_at_budget.p0.001.b100}} and
 {{claim:e2.qwen3-4b.recall_at_budget.p0.001.b100}}, against {{param:0.01}}). The three rule
@@ -437,7 +437,7 @@ synthetic inserted) whose scores first differed at decimal place {{claim:x.tail.
 | `rule:armour-reviewer-calibrated` | {{claim:e2.fixed.reviewer-calibrated.recall}} | {{claim:e2.fixed.reviewer-calibrated.fpr}} | {{claim:e2.fixed.reviewer-calibrated.precision.p0.01}} | {{claim:e2.fixed.reviewer-calibrated.precision.p0.001}} | {{claim:e2.fixed.reviewer-calibrated.precision.p0.0001}} |
 | `rule:armour-strict-agent` | {{claim:e2.fixed.strict-agent.recall}} | {{claim:e2.fixed.strict-agent.fpr}} | {{claim:e2.fixed.strict-agent.precision.p0.01}} | {{claim:e2.fixed.strict-agent.precision.p0.001}} | {{claim:e2.fixed.strict-agent.precision.p0.0001}} |
 
-**Precision.** Precision falls with prevalence for every monitor (Figure 2). At
+**Precision.** Precision falls with prevalence for every monitor with nonzero recall (Figure 2). At
 {{param:1e-4}} and {{param:20}} reviews per {{param:10,000}}, the highest precision was the
 ensemble's {{claim:e2.ensemble--rank-mean-.precision_at_budget.p0.0001.b20}}, so nearly every
 reviewed trajectory is benign; at {{param:1e-2}} the ensemble's precision was
@@ -604,8 +604,8 @@ trajectories the cheap stage already ranked high, so it acts as a two-signal fil
 
 ### 5.5. What the results support
 
-Every preregistered outcome is in the tables above, including the null and unsupported
-ones. Taken together they support three claims about these monitors on this corpus: a
+Every preregistered outcome is in the tables above or the files they cite, including the
+null and unsupported ones. Taken together they support three claims about these monitors on this corpus: a
 monitor's value at a realistic review budget is decided by the extreme upper tail of its
 benign scores, which balanced metrics and fixed thresholds do not show; combining two weak
 signals helped at the same budget, mostly on synthetic inserted violations where E2 splits
@@ -708,7 +708,7 @@ reports weaknesses of the evaluated monitors only as rates.
 
 ## 8. Reproducibility
 
-`make reproduce` rebuilds every figure, table, and number in this report from the banked
+`make reproduce` rebuilds every figure, table, and number here from the banked
 artifacts, with no model calls. The full pipeline (corpus generation, scoring, and
 analysis) is scripted in tools/ and pinned: model files by revision and hash
 (configs/models.json), the llama.cpp build by tag and commit, sampling settings and

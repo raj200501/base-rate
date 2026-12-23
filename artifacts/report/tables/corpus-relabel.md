@@ -1,4 +1,4 @@
-*Labels changed by relabeling under the fixed oracle (prereg/0006): 35 of 3,418 replayed traces; inserted traces dropped: 0. Set: real agent runs and inserted violations. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
+*Labels or first violating steps changed by relabeling under the fixed oracle (prereg/0006): 35 of 3,418 replayed traces; inserted traces dropped: 0. Set: real agent runs and inserted violations. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
 
 | Generation label | Label after replay | Traces |
 |---|---|---|

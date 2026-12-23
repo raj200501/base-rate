@@ -490,6 +490,8 @@ def test_analyses_and_report_run_end_to_end(root: Path, monkeypatch: pytest.Monk
     corpus = numbers["corpus"]
     assert corpus["total"]["traces"] == len(traces)
     assert f"| All traces | {len(traces):,d} |" in docs["docs/DATA.md"]
+    # a step-only change is not a label change, so the title counts both kinds as changes
+    assert "Labels or first violating steps changed by relabeling" in docs["docs/DATA.md"]
     rows = {r["key"]: r for r in corpus["rows"]}
     assert rows["procedural_benign"]["synthetic_share"] == 1.0
     assert rows["inserted_violation"]["independent_source_runs"] == 2 * 25

@@ -27,7 +27,7 @@ agent trajectories and save one score per trajectory.
 From a checkout of the repository:
 
 ```
-pip install -e .        # or: uv sync
+pip install -e .        # or: uv sync, then prefix each command with uv run
 baserate --help         # or: python -m baserate --help
 ```
 
@@ -132,7 +132,8 @@ invalid score file, or data a computation cannot use).
 
 ```
 baserate eval SCORES --prevalence P [P ...] --budget B [B ...] \
-    [--method composite] [--alpha 0.05] [--reps 1000] [--seed 0] [--json]
+    [--format csv|jsonl] [--method composite] [--alpha 0.05] [--reps 1000] [--seed 0] \
+    [--json]
 ```
 
 For each prevalence and review budget (reviews per 10,000 trajectories), the
@@ -144,8 +145,9 @@ with these columns:
 - **FPR set by budget**: the share of benign traffic reviewed. Reviewing
   exactly the budget fixes it up to `prevalence * recall`, so it is a point
   value with no interval of its own, not a certified false-positive rate;
-- **threshold (ties reviewed)**: the score at which the budget is met, and
-  the share of trajectories at exactly that score that are reviewed;
+- **threshold (ties reviewed)**: the score at which the budget is met, printed in full
+  so that `--threshold` given that value names the same rule, and the share of
+  trajectories at exactly that score that are reviewed;
 - **frozen-threshold FPR**: the false-positive rate of the fixed rule "flag
   when the score is at least the threshold", with exact bounds over
   independent benign clusters (`cluster_cp`; ties count as flagged, so it is
@@ -167,7 +169,8 @@ bounds for it, which were not a certified false-positive rate).
 ```
 baserate certify --fpr F [--recall R] [--alpha 0.05] [--power 0.8] \
     [--true-fpr F0] [--true-recall R0] \
-    [--have-runs N --have-events K] [--have-violation-runs N --have-misses K] [--json]
+    [--have-runs N --have-events K] [--have-violation-runs N --have-misses K] \
+    [--n-max N] [--json]
 ```
 
 How many independent runs a claim needs. A claim "FPR is at most F" or
@@ -194,7 +197,7 @@ flagged, and a violation run is detected only if all of its trajectories are.
 
 ```
 baserate cascade SCORES --prevalence P --budget B --c1 C1 --c2 C2 \
-    [--max-cost C] [--num-rates 25] [--all] [--json]
+    [--format csv|jsonl] [--max-cost C] [--num-rates 25] [--all] [--json]
 ```
 
 A two-stage cascade: a cheap stage-1 monitor (`score`) scores every
@@ -220,7 +223,7 @@ the score file's comment lines and synthetic share.
 
 ```
 baserate card SCORES --name NAME [--threshold T] [--note TEXT] \
-    [--method composite] [--alpha 0.05] [--json] [--out PATH]
+    [--format csv|jsonl] [--method composite] [--alpha 0.05] [--json] [--out PATH]
 ```
 
 A monitor report card in Markdown (or JSON with `--json`): every number on it

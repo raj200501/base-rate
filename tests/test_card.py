@@ -29,6 +29,7 @@ from baserate.card import (
     fmt_interval,
     fmt_prob,
     fmt_small,
+    fmt_threshold,
     interval_dict,
     jsonable,
     md_cell,
@@ -398,6 +399,20 @@ def test_formatting_helpers() -> None:
     assert jsonable({"a": [1.0, math.nan, (math.inf, 2)]}) == {"a": [1.0, None, [None, 2]]}
 
 
+def test_printed_thresholds_round_trip_and_small_tie_shares_stay_visible() -> None:
+    # a threshold near 1 must not print as "1": fed back as --threshold, "1" names
+    # another rule than the one whose frozen-threshold false-positive rate is printed
+    near_one = 0.9999999625084831
+    shown = fmt_threshold(np.float64(near_one), 0.185)
+    value, share = shown.split(" (")
+    assert float(value) == near_one and value != "1"
+    assert share == "0.185)"
+    assert fmt_threshold(0.5, 1.0) == "0.5 (1)"
+    # a small share of the tie reviewed is printed, not rounded to 0.000
+    assert fmt_threshold(2.0, 0.000123456) == "2.0 (0.000123)"
+    assert fmt_threshold(2.0, 0.0) == "2.0 (0)"
+
+
 def test_e0_source_is_the_packaged_one() -> None:
     text = resources.files("baserate.estimate").joinpath("unsupported_cells.json").read_text()
     assert e0_support_source() == json.loads(text)["source"]
@@ -445,7 +460,7 @@ def test_budget_fpr_is_a_point_set_by_the_budget_beside_the_frozen_threshold_fpr
     assert "FPR [95%]" not in header and "FPR" not in [h.strip() for h in header]
     cells = dict(zip(header, rows[0], strict=True))
     assert cells["FPR set by budget"] == fmt_small(row.fpr.estimate)
-    assert cells["Threshold (ties reviewed)"] == f"{row.threshold:.4g} ({row.tie_fraction:.3f})"
+    assert cells["Threshold (ties reviewed)"] == fmt_threshold(row.threshold, row.tie_fraction)
     assert row.fpr_frozen is not None
     assert cells["Frozen-threshold FPR"] == fmt_interval(row.fpr_frozen, small=True)
     md = render_markdown(c)

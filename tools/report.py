@@ -544,7 +544,8 @@ def curated_vs_agent_note(
         synthetic = f"; {share:.3f} of the curated set is synthetic" if share is not None else ""
         lines.append(
             f"Curated records: Armour's {mix['dataset']['violations']:,d} generated violation "
-            f"records scored against Armour's own benign records ({found[0]:,d} benign and "
+            "records, the kind the rules were built for, scored against Armour's own benign "
+            f"records ({found[0]:,d} benign and "
             f"{found[1]:,d} violation source clusters{synthetic})."
         )
     if mix.get("primary"):
@@ -566,8 +567,8 @@ def curated_vs_agent_note(
         if len(group) > 1 and differs_on(e2, group, "dataset", pv, b):
             text = (
                 f"{rule_group_name(group)}: the curated point is the {configuration(m)} "
-                f"configuration's; the {count_word(len(group))} configurations score those "
-                "records differently."
+                f"configuration's; the {count_word(len(group))} configurations do not all "
+                "score those records the same."
             )
             lines.append(text)
     return lines
@@ -1466,7 +1467,8 @@ def table_headline(
             uses = ", which the ensemble uses" if m in ensemble_members(e2) else ""
             note = (
                 f"{SHARED_MARK} The {configuration(m)} configuration{uses}; the "
-                f"{count_word(len(group))} configurations score the curated records differently. "
+                f"{count_word(len(group))} configurations do not all score the curated records "
+                "the same. "
                 "On the primary set they score every trajectory the same, and their interval "
                 "ends differ only through bootstrap resampling."
             )
@@ -1507,7 +1509,9 @@ def table_headline(
     tags = cluster_tags(reg, e2, "dataset")
     if tags:
         below = (
-            ", fewer than any E0 design" if e0_outside_tags(reg, e2, "dataset", e0_small) else ""
+            ", fewer than any design E0 simulated"
+            if e0_outside_tags(reg, e2, "dataset", e0_small)
+            else ""
         )
         dshare = set_tags(reg, E2_SRC, "sets.dataset")[2]
         cap += (
@@ -2193,7 +2197,8 @@ def table_relabel(reg: Registry, nums: dict[str, Any]) -> str:
         set_tags(reg, NUMBERS, "corpus.real_and_inserted"),
     )
     title = (
-        f"Labels changed by relabeling under the fixed oracle (prereg/0006): {changed} of "
+        "Labels or first violating steps changed by relabeling under the fixed oracle "
+        f"(prereg/0006): {changed} of "
         f"{replayed} replayed traces; inserted traces dropped: {dropped}"
     )
     return framed(title, cap, md_table(["Generation label", "Label after replay", "Traces"], rows))

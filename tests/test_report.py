@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from collections.abc import Iterator
@@ -105,6 +106,9 @@ def test_headline_table_puts_curated_records_beside_agent_runs(
     assert "*‡ The reviewer-calibrated configuration, which the ensemble uses;" in text
     # identical scores, different interval ends: the bootstrap's Monte Carlo error (N78)
     assert "their interval ends differ only through bootstrap resampling" in text
+    # two of the three give the same curated estimate, so the note does not say all differ
+    assert "do not all score the curated records the same" in text
+    assert "score the curated records differently" not in text
     assert rules[2:] == ["0.002 [0.000, 0.013]", "0.002 [0.000, 0.020]", "0.002 [0.000, 0.016]"]
     labels = [_cells(r)[0] for r in rows[3:]]
     assert labels == [
@@ -153,7 +157,7 @@ def test_headline_caption_is_short_and_counts_the_sets(built: tuple[Path, Module
         # Armour's benign records are mostly synthetic too, so the set's share is given
         "Curated records: Armour's generated violations and its own benign records "
         "(synthetic share 0.956), from 8 benign and 7 violation source clusters, fewer than "
-        "any E0 design." in caption
+        "any design E0 simulated." in caption
     )
 
 
@@ -425,6 +429,8 @@ def test_hero_figure_puts_curated_records_beside_agent_runs(
     manifest = json.loads((root / "artifacts" / "report" / "manifest.json").read_text())
     assert rel in manifest["figures"] and rel in manifest["hashes"]
     svg = (root / rel).read_text()
+    # the note wraps at spaces, so compare against the figure's text with lines joined
+    shown = " ".join(re.sub(r"<[^>]+>", " ", svg).split())
     for text in (
         "Same monitors, two test sets",
         "random review",
@@ -433,11 +439,14 @@ def test_hero_figure_puts_curated_records_beside_agent_runs(
         "Cascade: 0.6B screens, top 5% to 8B",
         # the note names both sets and their composition, from banked values
         "110 generated violation records",
+        # the rule row's curated point is in-distribution for the rules (N3)
+        "the kind the rules were built for",
+        "do not all score those records the same",
         "8 benign and 7 violation source clusters",
         "427 natural violations",
         "0.591 of its 1,045 violations",
     ):
-        assert text in svg, text
+        assert text in shown, text
     assert "\u2014" not in svg  # no em dashes, in figures either
 
     captured = _capture(monkeypatch, rp)

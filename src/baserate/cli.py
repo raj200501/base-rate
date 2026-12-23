@@ -51,6 +51,7 @@ from baserate.card import (
     fmt_interval,
     fmt_prob,
     fmt_small,
+    fmt_threshold,
     jsonable,
     method_note,
     render_json,
@@ -310,7 +311,7 @@ def _cmd_eval(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
             fmt_interval(r.recall),
             fmt_interval(r.precision),
             fmt_small(r.fpr.estimate),
-            f"{r.threshold:.4g} ({r.tie_fraction:.3f})",
+            fmt_threshold(r.threshold, r.tie_fraction),
             "not computed (weights)"
             if r.fpr_frozen is None
             else fmt_interval(r.fpr_frozen, small=True),

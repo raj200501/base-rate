@@ -411,11 +411,11 @@ L 435.2325 331.219625
    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="6.336" y="36.322594" transform="rotate(-0 6.336 36.322594)">Recall at 20 human reviews per 10,000 trajectories and violation prevalence 1e-3, with 95% intervals</text>
   </g>
   <g id="text_23">
-   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.336 402.524672)">Curated records: Armour's 110 generated violation records scored against Armour's own benign records (8 benign and 7 violation source clusters; 0.956</text>
-   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.336 413.202562)">of the curated set is synthetic).</text>
+   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.336 402.524672)">Curated records: Armour's 110 generated violation records, the kind the rules were built for, scored against Armour's own benign records (8 benign and</text>
+   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.336 413.202562)">7 violation source clusters; 0.956 of the curated set is synthetic).</text>
    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.336 423.880453)">Agent runs: the primary set of the mock-tool corpus, with 427 natural violations; 0.591 of its 1,045 violations are synthetic inserted.</text>
    <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.336 434.558344)">Ensemble and cascade: not run on the curated records.</text>
-   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.336 445.236234)">Armour rules: the curated point is the reviewer-calibrated configuration's; the three configurations score those records differently.</text>
+   <text style="font-size: 7.5px; font-family: 'DejaVu Sans'; fill: #52514e" transform="translate(6.336 445.236234)">Armour rules: the curated point is the reviewer-calibrated configuration's; the three configurations do not all score those records the same.</text>
   </g>
  </g>
  <defs>

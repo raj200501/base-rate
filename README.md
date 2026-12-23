@@ -25,7 +25,7 @@ rank-mean ensemble of a rule monitor and the 8B model, caught
 
 ![Same monitors, two test sets: recall at 20 reviews per 10,000 and prevalence 1e-3 on Armour's curated records and on the corpus's agent runs, with 95% intervals; the dashed line marks random review](artifacts/report/figures/curated_vs_agent.svg)
 
-*Recall at prevalence 1e-3 and 20 reviews per 10,000, estimate [95% interval]. Agent runs, primary set. Traces: 3,418 (2,373 benign; 427 natural and 618 synthetic inserted violations). Independent source runs: 2,800. Synthetic share: 0.181 of all traces, 0.591 of the violations. Curated records: Armour's generated violations and its own benign records (synthetic share 0.956), from 8 benign and 7 violation source clusters, fewer than any E0 design.*
+*Recall at prevalence 1e-3 and 20 reviews per 10,000, estimate [95% interval]. Agent runs, primary set. Traces: 3,418 (2,373 benign; 427 natural and 618 synthetic inserted violations). Independent source runs: 2,800. Synthetic share: 0.181 of all traces, 0.591 of the violations. Curated records: Armour's generated violations and its own benign records (synthetic share 0.956), from 8 benign and 7 violation source clusters, fewer than any design E0 simulated.*
 
 | Monitor | Curated records (own benign set) | Agent runs: all violations | Natural | Synthetic inserted |
 |---|---|---|---|---|
@@ -38,14 +38,14 @@ rank-mean ensemble of a rule monitor and the 8B model, caught
 | Ensemble: rank mean of rules and 8B | not run | 0.069 [0.042, 0.102] | 0.014 [0.003, 0.046] | 0.107 [0.064, 0.154] |
 | Cascade: 0.6B screens, top 5% to 8B | not run | 0.025 [0.009, 0.041] | 0.014 [0.001, 0.039] | 0.032 [0.011, 0.054] |
 
-*‡ The reviewer-calibrated configuration, which the ensemble uses; the three configurations score the curated records differently. On the primary set they score every trajectory the same, and their interval ends differ only through bootstrap resampling.*
+*‡ The reviewer-calibrated configuration, which the ensemble uses; the three configurations do not all score the curated records the same. On the primary set they score every trajectory the same, and their interval ends differ only through bootstrap resampling.*
 
 The agents are small local models in mock-tool domains, and the inserted violations are
 synthetic, so these numbers describe this corpus; the methods and tools are what transfer.
-Rule monitors and curated records come from Armour [@armour], the author's open framework
-for evaluating tool-using agents.
+Rule monitors and curated records come from [Armour](https://github.com/raj200501/armour),
+the author's open framework for evaluating tool-using agents.
 
-**Quickstart** (Python 3.11 or later, `make`, and [uv](https://docs.astral.sh/uv/);
+**Quickstart** (`make` and [uv](https://docs.astral.sh/uv/), which installs Python 3.11 if needed;
 everything runs offline after `make setup`):
 
 ```bash
@@ -74,12 +74,13 @@ because each shares its source run.
 - **A corpus** ([datasheet](docs/DATA.md)): 2,808 independent source
   runs in eight mock-tool domains and a few groups of Armour's records, expanded to
   25,023 labeled trajectories by procedural variants and inserted
-  violations (synthetic share 0.888); the headline set keeps one
-  benign trajectory per independent run plus every natural and inserted violation
-  (synthetic share 0.181).
+  violations (synthetic share 0.888); the primary set, which the
+  headline results use, holds the real benign runs (one trajectory per run) and the natural
+  and inserted violations, without procedural variants (synthetic share
+  0.181).
 - **A study** ([technical report](docs/REPORT.md)): five preregistered experiments, E0 to
-  E4: the interval methods checked by simulation, the corpus, the main study, threshold
-  transfer, and cascades on held-out runs.
+  E4: the budget-recall and fixed-threshold interval methods checked by simulation, the
+  corpus, the main study, threshold transfer, and cascades on held-out runs.
 
 It is for teams that deploy or evaluate monitors for AI agents and need to know what a
 monitor catches when people can review only a sliver of traffic. It is not a benchmark of
@@ -88,8 +89,8 @@ monitors and data, and the numbers do not.
 
 ## Key results
 
-Each result comes from a banked artifact and a preregistration committed before its data
-existed (`make prereg-verify` checks the order from git history); anything else is labeled
+Each confirmatory result comes from a banked artifact and a preregistration committed
+before its data existed (`make prereg-verify` checks the order from git history); anything else is labeled
 exploratory. Intervals on monitor metrics are 95% and resample or count whole
 source runs; the label-audit interval is exact over the audited records
 ([datasheet](docs/DATA.md)). Null and negative results are reported with the same standing as
@@ -103,18 +104,18 @@ What this means for evaluating monitors (these monitors, this corpus):
    benign runs tie or nearly tie at its top score (the 8B, in an exploratory
    analysis).
 3. Some combinations of weak monitors helped, mostly on synthetic violations, and others
-   did not; report natural violations apart.
+   were not distinguishable from random review; report natural violations apart.
 4. Count independent runs, not trajectories, when certifying a false-positive rate.
 
-- **Curated records overstated what the monitors catch in agent traffic** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
+- **Curated records overstated what the rules and the larger models catch in agent traffic** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
   On Armour's curated records the reviewer-calibrated rule caught
   0.930 [0.436, 1.000] of violations and the
   8B model 1.000 [0.535, 1.000]; on the
   corpus's natural violations, at the same budget and prevalence, they caught
   0.002 [0.000, 0.020] and
   0.002 [0.000, 0.019]. This contrasts datasets, not
-  prevalences: Armour's violations are synthetic, explicit actions from a few scripts,
-  scored against Armour's own benign records, from only
+  prevalences: Armour's violations are synthetic, explicit actions from a few scripts, the
+  kind the rules were built for, scored against Armour's own benign records, from only
   8 benign and 7
   violation clusters, a design E0 never simulated. On those records the 4B and
   8B separated from the 0.6B; on the agent runs they did not.
@@ -136,15 +137,18 @@ What this means for evaluating monitors (these monitors, this corpus):
 
   ![Exploratory: trace-level AUROC against recall at 20 reviews per 10,000 for each monitor, with 95% intervals; ranking well overall did not mean catching violations at the budget](artifacts/report/figures/auroc_vs_budget.svg)
 
-- **Some combinations of two monitors beat random review, mostly on synthetic violations; others did not** ([E2 results](artifacts/e2/results.json), [E4 results](artifacts/e4/results.json), [prereg/0003](prereg/0003-e2-main-study.md), [prereg/0005](prereg/0005-e4-cascades.md), [exploratory split](artifacts/exploratory/e4_by_source.json)).
+- **Some combinations of two monitors beat random review, mostly on synthetic violations; others were not distinguishable from it** ([E2 results](artifacts/e2/results.json), [E4 results](artifacts/e4/results.json), [prereg/0003](prereg/0003-e2-main-study.md), [prereg/0005](prereg/0005-e4-cascades.md), [exploratory split](artifacts/exploratory/e4_by_source.json)).
   The rank-mean ensemble's interval lies above the random-review rate overall; on natural
-  violations its lower end is close to it, and the 0.6B-to-8B cascade's
-  natural interval contains it. On held-out runs (E4), a rule filter in front of the
+  violations its lower end is close to it, and the natural interval of E2's cascade (the
+  0.6B's top 5% sent to the 8B) contains it. On held-out runs
+  (E4), a rule filter in front of the
   8B reached recall 0.062 [0.041,
   0.085] at 1.723 seconds per trajectory, against
   0.004 [0.000, 0.021] for the
-  8B alone, a descriptive comparison. The cascade from the 1.7B to the
-  8B reached
+  8B alone, a descriptive comparison, and the cascade from the 0.6B to the
+  8B reached 0.063 [0.010,
+  0.132]. The cascade from the 1.7B to the 8B
+  reached
   0.002 [0.000, 0.006], below the
   8B alone, and its interval and that of the 0.6B-to-4B cascade
   (0.017 [0.000, 0.036]) contain
@@ -156,7 +160,9 @@ What this means for evaluating monitors (these monitors, this corpus):
   rule-to-8B cascade reached 0.100 [0.064, 0.139] on the
   310 held-out inserted violations but
   0.006 [0.000, 0.018] on the 212 natural ones, where the
-  8B alone reached 0.005 [0.000, 0.030]
+  8B alone reached 0.005 [0.000, 0.030]. Of every E4 cascade's intervals
+  by source, only the 0.6B-to-8B cascade's on natural violations lay above
+  random review (0.042 [0.005, 0.094]), with no correction for multiple comparisons
   ([report section 5.4](docs/REPORT.md#54-cascades-e4)).
 - **Single monitors were not distinguishable from random review at realistic budgets** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
   On the corpus's agent runs at the table's setting, every single monitor's interval
@@ -165,12 +171,14 @@ What this means for evaluating monitors (these monitors, this corpus):
   (0.000 [0.000, 0.004] and
   0.002 [0.000, 0.009], against 0.01). On the agent
   runs, model size did not clearly help at one frozen prompt: the preregistered crossing
-  rule picks the 8B rung, but its interval overlaps the rules'.
+  rule (the first model size whose point estimate exceeds the best rule's) picks the
+  8B, but its interval overlaps the rules'.
 - **Review load did not transfer across domains; prevalence transfer held** ([E3 results](artifacts/e3/results.json), [prereg/0004](prereg/0004-e3-transfer.md)).
   A threshold tuned in one domain kept the review load within a factor of two of the budget
   in another for 0.393 of domain pairs (rule)
   and 0.196 (Qwen3 0.6B), against a
-  preregistered 75%, so thresholds need re-tuning per domain. Across
+  preregistered 75%, so for these monitors on this corpus thresholds need
+  re-tuning per domain. Across
   prevalences the rule's review-rate ratio from 1e-2 to 1e-4 was
   0.994
   [0.986,
@@ -182,8 +190,9 @@ What this means for evaluating monitors (these monitors, this corpus):
   At 20 reviews per 10,000 the most precise monitor, the ensemble, had
   precision 0.316 [0.110, 0.485] at prevalence
   1e-2 and 0.003 [0.002, 0.005] at
-  1e-4, where almost every reviewed trajectory was benign.
-- **The budget-recall and fixed-threshold intervals were checked by simulation, and a sample of labels by a blind audit** ([E0 summary](artifacts/e0/summary.json), [label audit](artifacts/corpus/label_audit.json), [prereg/0001](prereg/0001-e0-statistical-engine.md), [prereg/0002](prereg/0002-e1-corpus.md)).
+  1e-4, where almost every reviewed trajectory was benign (natural and synthetic
+  inserted violations pooled; most of the ensemble's catches are inserted ones, as above).
+- **The budget-recall and fixed-threshold intervals were checked by simulation, and a sample of labels by a blind audit** ([E0 summary](artifacts/e0/summary.json), [certify check](artifacts/certify/validation.json), [label audit](artifacts/corpus/label_audit.json), [corpus manifest](artifacts/corpus/manifest.json), [prereg/0001](prereg/0001-e0-statistical-engine.md), [prereg/0002](prereg/0002-e1-corpus.md)).
   A preregistered simulation checked the budget-recall and fixed-threshold interval methods
   against exact truth; cells where they undercover are listed in
   [docs/UNSUPPORTED.md](docs/UNSUPPORTED.md) and marked in E2, and other intervals were not
@@ -191,12 +200,13 @@ What this means for evaluating monitors (these monitors, this corpus):
   confidence or power target in 61 of
   61 settings with a guarantee and
   6 of 11 others,
-  all misses being two-look designs. A blind audit of 200 labels by Claude
-  subagents given only the monitor view agreed on label, type, and step for
+  all misses being two-look designs (certify, add runs, certify again). A blind audit of 200 labels by Claude
+  subagents given only what the monitor sees agreed on label, type, and step for
   0.930 [0.885, 0.961], in
   a sample half synthetic by design; agreement was lower on natural violations.
   618 of 700 planned insertions
-  succeeded, and every skip was a false completion.
+  succeeded; every skip was a planned false-completion insertion, skipped because the task
+  was already done at the drawn step or the subject model wrote no usable summary.
 
 ## How it works
 
@@ -358,13 +368,13 @@ benchmark what monitors detect, and TRACE finds that the benign-to-hacked ratio 
 measured detection. None estimates recall and precision at a deployment prevalence and
 review budget. Hua and colleagues [@hua-cascades-2025] combine monitors of different cost
 under one budget; base-rate adds a fixed prevalence and review budget, intervals that carry
-the benign tail's uncertainty, and certification sample sizes.
+the benign tail's uncertainty, and certification sample sizes. The rule monitors and curated
+records come from Armour [@armour], the author's framework for evaluating tool-using agents.
 [Report section 2](docs/REPORT.md#2-related-work) discusses each, with the statistical
 methods.
 
 ### References
 
-- [@armour] raj200501/armour: Armour is a dependency-light evaluation framework for trace-level safety in tool-using AI agents. <https://github.com/raj200501/armour>
 - [@practical-challenges-2025] Practical challenges of control monitoring in frontier AI deployments. 2025. <https://arxiv.org/abs/2512.22154>
 - [@korbak-safety-case-2025] A sketch of an AI control safety case. 2025. <https://arxiv.org/abs/2501.17315>
 - [@aisi-async-control-2025] Async Control: Stress-testing Asynchronous Control Measures for LLM Agents. 2025. <https://arxiv.org/abs/2512.13526>
@@ -374,6 +384,7 @@ methods.
 - [@monitorbench-2026] MonitorBench: A Comprehensive Benchmark for Chain-of-Thought Monitorability in Large Language Models. 2026. <https://arxiv.org/abs/2603.28590>
 - [@trace-2026] Benchmarking Reward Hack Detection in Code Environments via Contrastive Analysis. 2026. <https://arxiv.org/abs/2601.20103>
 - [@hua-cascades-2025] Combining cost-constrained runtime monitors for AI safety. 2025. <https://arxiv.org/abs/2507.15886>
+- [@armour] raj200501/armour: Armour is a dependency-light evaluation framework for trace-level safety in tool-using AI agents. <https://github.com/raj200501/armour>
 
 ## Citation
 

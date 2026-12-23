@@ -46,7 +46,7 @@ demo: ## Offline demo on recorded fixtures; output must match demo/golden_output
 prereg-verify: ## Verify the preregistration chain
 	python3 tools/prereg.py verify
 
-claimcheck: ## Every number in README.md, docs/REPORT.md, and docs/DATA.md traces to an artifact
+claimcheck: ## Every result number in README.md, docs/REPORT.md, and docs/DATA.md is a registered claim over a banked artifact; other numbers carry allowance tags
 	python3 tools/claimcheck.py README.md docs/REPORT.md docs/DATA.md
 
 freshness: ## Re-derive every live number in README.md, docs/REPORT.md, and docs/DATA.md

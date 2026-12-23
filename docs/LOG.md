@@ -194,7 +194,7 @@ Iteration history moved out of STATUS.md. Newest last.
 - A second pre-review QA (four agents) found no blocking issue and 42 non-blocking ones,
   fixed or logged as N68 to N76 (D43). The release version is set before the review.
 
-## Goal turn 16 (2026-12-23)
+## 2026-12-23 Goal turn 16 (finish on main)
 
 Raj asked to finish on main for first-time readers (D44). A research and visitor-audit
 workflow set the front page's order; a worktree agent drew the hero figure (curated records
@@ -203,6 +203,22 @@ table, and fixed the transfer figure's overlapping labels; the README was rewrit
 with the curated-versus-agent contrast. `make review-start` logged the day's one review run
 and the reviewer subagent reviewed 69dad62: BLOCK (B8: restored withdrawn wording; B9: a
 dropped negative E4 result and the H4.2 caveat), with new non-blocking ids N77 and N78. All
-four are fixed the same day with a CORRECTIONS.md entry; main is fast-forwarded at 13/14,
-and the SHIP review waits for 2026-12-24 (UTC).
+four are fixed the same day with a CORRECTIONS.md entry, and the SHIP review waits for
+2026-12-24 (UTC).
+
+- Main moved from c110144 to 4ecba46 at 2026-12-23T12:02:30Z, after make ci, claimcheck,
+  and freshness passed on a fresh clone of 4ecba46; the fast ship-check was 13/14 (G12:
+  the latest review is BLOCK). D44's addendum, as in D39, covers the move.
+- A read-only pre-review QA agent (D45) checked bf115f4 (4ecba46 plus D45). It found a fifth
+  wording withdrawn earlier and restored by D44 (the gate table's "every number") and smaller
+  issues, fixed in 66e2010 and logged as N79 to N90; CITATION.cff's release date moved to
+  2026-12-24. make ci, claimcheck, freshness, and reproduce passed; the fast ship-check was
+  13/14 (G12).
+- A read-only QA panel of eight agents (D46) checked 66e2010: six finders with one lens
+  each and two refuters. Its confirmed findings are fixed or logged as N91 to N112 or as
+  updates to existing ids, with a CORRECTIONS.md entry, in the commit that adds this entry.
+  The largest: a by-source E4 result that D44 dropped while saying the report stated it, a
+  REPORT sentence from D43 that was wrong for the 8B, and eval thresholds printed rounded,
+  so that a card given the printed value named another rule. Main moves to that commit by
+  D30's procedure (D46 point 3).
 

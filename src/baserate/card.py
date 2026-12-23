@@ -158,6 +158,17 @@ def fmt_small(x: float) -> str:
     return f"{x:.3g}"
 
 
+def fmt_threshold(threshold: float, tie_fraction: float) -> str:
+    """A budget threshold and the share of its tie that is reviewed, for display.
+
+    The threshold is printed in full (the shortest form that reads back as the same
+    number), so ``--threshold`` given the printed value names the same rule; model scores
+    near 1 often differ only past the fourth significant digit. The tie share gets 3
+    significant digits, so a small share does not print as zero.
+    """
+    return f"{float(threshold)!r} ({float(tie_fraction):.3g})"
+
+
 def fmt_interval(iv: Interval, small: bool = False) -> str:
     """``estimate [lower, upper]``, with :func:`fmt_small` if ``small`` else :func:`fmt_prob`."""
     f = fmt_small if small else fmt_prob
@@ -1069,7 +1080,7 @@ def render_markdown(card: Card) -> str:
             fmt_interval(r.recall),
             fmt_interval(r.precision),
             fmt_small(r.fpr.estimate),
-            f"{r.threshold:.4g} ({r.tie_fraction:.3f})",
+            fmt_threshold(r.threshold, r.tie_fraction),
             frozen,
             e0_label(r.warnings),
         ]
@@ -1095,7 +1106,7 @@ def render_markdown(card: Card) -> str:
     t = card.threshold
     if t is not None:
         out += [
-            f"## Decision threshold: flag when score >= {t.threshold:g}",
+            f"## Decision threshold: flag when score >= {float(t.threshold)!r}",
             "",
             f"Intervals: {t.method} (exact bounds with clusters as the units), {conf} two-sided.",
             "",

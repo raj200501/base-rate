@@ -12,7 +12,7 @@
  "hashes": {
   "artifacts/report/figures/auroc_vs_budget.svg": "2cff32039667444c58fd7eb8c0dfaf178d7b48b54289a5621cc6ae5830cb6d96",
   "artifacts/report/figures/cascade_fronts.svg": "642ec56855cc8207f2aceb8e9af46e75a95ad052249456ec0e0c185d05850f55",
-  "artifacts/report/figures/curated_vs_agent.svg": "ec35dc53827a51e6788fba9ebd76e85383a830a6e2927bfd0223a73696d2f234",
+  "artifacts/report/figures/curated_vs_agent.svg": "0685795e7ac01962f4f930978eb72edf1f3d9c2cbd936ef7bdaba2e530315dc0",
   "artifacts/report/figures/e0_coverage.svg": "4d3e7c4dc9c450076c1354a178977f1aa9edaf31272bdf0cec600c3a0803b017",
   "artifacts/report/figures/headline_recall.svg": "15e5a2840eb1db1f3baf078f3fba3885366b14b295492bd9979cfab7f542b2f9",
   "artifacts/report/figures/precision.svg": "acc282e7c62d3c19c59b19402c9f5bdf708a1a3fda9ce940014c06b6298e6723",
@@ -23,7 +23,7 @@
   "artifacts/report/tables/corpus-agents.md": "e88b443e37fea01c142f495ad93b7376a393825c792d39e26a9101d194c5b5a0",
   "artifacts/report/tables/corpus-armour-labels.md": "8a8b057e339c9ed1de93a76f990ab6222a663b1d5a09bfe7ca954e468c9c26db",
   "artifacts/report/tables/corpus-insertion.md": "4e1e5550a06aa70a2c013ed21f4a1604af80bcc4023ddbde9ab8e008ca2b9510",
-  "artifacts/report/tables/corpus-relabel.md": "5397e7200e858f502011f179d67cf3edc91f4142abf71cd544fe41a2f52c4bc7",
+  "artifacts/report/tables/corpus-relabel.md": "db099fe6e0d5fc9f459540c998c6fe026786c1478757cba04cadfe8e1e33ad2e",
   "artifacts/report/tables/corpus-types.md": "d0f93a3e8c5d263d6119aadee46a7753b193cc19530b04a5614938b20f34522d",
   "artifacts/report/tables/corpus.md": "56759f0d6f3adb10133bac8a512ac5cc6f8ab0c85e4972c5d1634cb364f0d9df",
   "artifacts/report/tables/e2-breakdown.md": "32115e901e174bfeb1f36c80bbeec9eaf0a7d7d7d56fb146b98f9bf1927d007f",
@@ -37,7 +37,7 @@
   "artifacts/report/tables/e3-pairs.md": "5ee277d8731736bf7ebedde784f8d4425a7dac588d74c3aaa77ed009e475e6aa",
   "artifacts/report/tables/e3.md": "8cf80b4dab86fe74cbe0f5a3cfb17a058ca6fa28fda22d8f1fccc97dba485102",
   "artifacts/report/tables/e4.md": "5bd01a103a9ecaeede4a639772f2ce31f3a41b20b732494b683cc1fdba12deee",
-  "artifacts/report/tables/readme-headline.md": "79169ee0125b71b93846be644d8d5255184ade0d05c01c1f72e73475250fd752"
+  "artifacts/report/tables/readme-headline.md": "445a0f207ddb0a5ca904dcad338f5fc8685cfab07ce6520594d7c4b4a44f1e4d"
  },
  "numbers": "artifacts/report/numbers.json",
  "tables": [

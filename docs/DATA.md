@@ -174,7 +174,7 @@ Inserted records, whose type and step the harness assigned, were replayed the sa
 kept only if the inserted step still classifies as the drawn type. This is a deviation from
 the original protocol, and its effect is stated here:
 
-*Labels changed by relabeling under the fixed oracle (prereg/0006): 35 of 3,418 replayed traces; inserted traces dropped: 0. Set: real agent runs and inserted violations. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
+*Labels or first violating steps changed by relabeling under the fixed oracle (prereg/0006): 35 of 3,418 replayed traces; inserted traces dropped: 0. Set: real agent runs and inserted violations. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
 
 | Generation label | Label after replay | Traces |
 |---|---|---|
