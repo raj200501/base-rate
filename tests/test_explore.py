@@ -362,6 +362,8 @@ def test_e4_by_source_reproduces_pooled_e4_and_splits_by_source(
     assert big_ins > big_nat
     _check_labels(art)
     assert art["settings"]["random_review_recall"] == flag_rate_from_budget(500)
+    assert art["settings"]["budget_per_10k"] == E4CFG["budget_per_10k"]
+    assert any("multiple comparisons" in c for c in art["caveats"])
 
 
 def test_e4_by_source_records_inputs_and_seeds(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -374,8 +376,12 @@ def test_e4_by_source_records_inputs_and_seeds(root: Path, monkeypatch: pytest.M
     assert "artifacts/scores/primary/model_big.jsonl.gz" in hashes
     for path, digest in hashes.items():
         assert digest == hashlib.sha256((root / path).read_bytes()).hexdigest(), path
-    assert prov["seeds"]["split_seed"] == E4CFG["split_seed"]
-    assert prov["seeds"]["holdout_seed"] == E4CFG["seed"]
+    assert prov["seeds"] == {
+        "split_seed": E4CFG["split_seed"],
+        "holdout_seed": E4CFG["seed"],
+        "stage_alone_seed_base": E4CFG["seed"],
+    }
+    assert "stable_seed" in ex.analyze_e4()["seeding"]
     assert prov["command"].endswith("tools/explore_e4_by_source.py")
     assert prov["git_sha"] is None and prov["git_dirty_src_tools"] is None  # not a git tree
 
@@ -573,6 +579,7 @@ def test_tail_end_to_end(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comp = art["composition"]
     assert (comp["benign"]["traces"], comp["natural"]["traces"]) == (N_BENIGN, N_NATURAL)
     assert comp["inserted"]["traces"] == N_INSERTED
+    assert comp["violations"] == {"traces": N_NATURAL + N_INSERTED, "runs": N_NATURAL + N_INSERTED}
     assert art["benign_slots"] == pytest.approx(flag_rate_from_budget(500) * N_BENIGN)
     e2 = json.loads((root / "artifacts" / "e2" / "results.json").read_text())
     for m in art["monitors"]:

@@ -94,6 +94,8 @@ METHOD = {
     "bands": "Rule and model monitors only (their scores lie in [0, 1]): benign traces and "
     "violation traces with a score at least each level. In the primary set each benign trace "
     "is its own source run.",
+    "benign_slots": "The flag rate times the number of benign runs: how many benign runs a "
+    "budget-sized slice of the benign class holds.",
     "slice": "E2's operating point at the size-ladder prevalence and budget (budget_point, "
     "as recall_at_budget computes it): its threshold, tie fraction, and recall; the traces "
     "at or above the threshold by class and source; the number of distinct scores among "
@@ -402,6 +404,7 @@ def analyze_tail(
             }
             for s in SOURCES
         },
+        "violations": {"traces": len(pos_t), "runs": len(set(pos_runs.tolist()))},
         "independent_source_runs": comp["independent_source_runs"],
         "synthetic_share": comp["synthetic_share"],
         "strata_runs": {

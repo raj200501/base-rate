@@ -89,8 +89,17 @@ CAVEATS = (
     "them are reviewed, so the intervals are wide.",
     "A percentile bootstrap interval collapses to [0, 0] when no resampled held-out half "
     "has a reviewed violation of that source; that is not evidence that recall is zero.",
+    "Every pair's cascade is reported on both sources, with no correction for multiple "
+    "comparisons, so one interval that excludes the random-review rate is weak evidence.",
     "Pairs that share a stage-2 monitor share its stage-2-alone rows, because the split "
     "depends only on the source runs and its seed.",
+)
+SEEDING = (
+    "Split: split_by_run with E4's split seed. Cascade: validate_holdout with E4's seed for "
+    "every subset. Stage 2 alone on the pooled half: stable_seed(seed, pair), as in E4; on "
+    "one source: stable_seed(seed, pair, source). Stage 1 alone: stable_seed(seed, pair, "
+    "'stage1', subset). stable_seed is tools/analyze.py's; seed is E4's; every row records "
+    "the seed it used."
 )
 
 
@@ -279,7 +288,7 @@ def differences(
     """Where the pooled recomputation of one pair departs from the banked E4 values."""
     pooled = {r["role"]: r for r in rows if r["source"] == "all"}
     held = halves["heldout"]
-    pairs = {
+    compared = {
         "stage1": (banked["stage1"], info["stage1"]),
         "stage2": (banked["stage2"], info["stage2"]),
         "c1_seconds": (banked["c1_seconds"], info["c1_seconds"]),
@@ -310,7 +319,7 @@ def differences(
             sum(held[s]["traces"] for s in SOURCES),
         ),
     }
-    return [f"{k}: banked {a!r}, recomputed {b!r}" for k, (a, b) in pairs.items() if a != b]
+    return [f"{k}: banked {a!r}, recomputed {b!r}" for k, (a, b) in compared.items() if a != b]
 
 
 def analyze_e4(results_path: Path = DEFAULT_RESULTS, argv: Sequence[str] = ()) -> dict[str, Any]:
@@ -366,9 +375,7 @@ def analyze_e4(results_path: Path = DEFAULT_RESULTS, argv: Sequence[str] = ()) -
     seeds = {
         "split_seed": int(cfg["split_seed"]),
         "holdout_seed": int(cfg["seed"]),
-        "stage_alone_seeds": "pooled stage 2 alone: stable_seed(seed, pair) as in E4; stage 2 "
-        "alone on one source: stable_seed(seed, pair, source); stage 1 alone: "
-        "stable_seed(seed, pair, 'stage1', subset) (tools/analyze.py stable_seed)",
+        "stage_alone_seed_base": int(cfg["seed"]),
     }
     return {
         **common.labels(
@@ -386,7 +393,7 @@ def analyze_e4(results_path: Path = DEFAULT_RESULTS, argv: Sequence[str] = ()) -
         "settings": {
             "set": cfg["set"],
             "prevalence": float(cfg["prevalence"]),
-            "budget_per_10k": float(cfg["budget_per_10k"]),
+            "budget_per_10k": cfg["budget_per_10k"],
             "flag_rate": q,
             "random_review_recall": q,
             "test_fraction": float(cfg["test_fraction"]),
@@ -396,6 +403,7 @@ def analyze_e4(results_path: Path = DEFAULT_RESULTS, argv: Sequence[str] = ()) -
             "stage_alone_method": method,
         },
         "method": METHOD,
+        "seeding": SEEDING,
         "reproduces_e4": True,
         "heldout": halves["heldout"],
         "training": halves["training"],
