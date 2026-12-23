@@ -3,6 +3,19 @@
 Every changed or withdrawn claim gets a dated entry here: what was claimed,
 where, what changed, and why.
 
+## 2026-12-23 README front page reorganized for first-time readers (DECISIONS.md D44)
+
+No number changed. The README now opens with what the library measures, then the finding
+that monitors which looked strong on curated test records were not distinguishable from
+random review on the corpus's agent runs, a figure of that contrast, and the headline table.
+Key results lead with what a reader can use (the curated-versus-agent contrast, the tied
+top score, combining monitors) and keep every null and negative result, with its interval,
+in the same list. Two second-order details moved from the README to the report, where they
+were already stated: E4's count of by-source intervals without a multiplicity correction
+(report section 5.4) and E3's recall-transfer test with its caveats (report section 5.3).
+The sections on how the evidence is kept honest and the repository map became one section
+on how the project was built, and the planned work became a Roadmap section.
+
 ## 2026-12-23 Claims corrected after the second pre-review QA (DECISIONS.md D43)
 
 - The README's first-screen finding and its first key result said no single monitor was

@@ -694,3 +694,17 @@ Recorded with the merge of the four worktrees (D41), before the next review.
    could not give one estimand one row while keeping E4's per-pair seeds. A full
    `make reproduce` pass now prints REPRODUCE: PASS 6 checks.
 
+
+## D44 (2026-12-23) The finishing round on main
+
+Recorded before acting. Raj wrote on 2026-12-23 that this is the last part of the loop: to
+finalize, merge what needs merging, commit on main so every commit shows on his GitHub
+history, audit main as a first-time visitor would see it, and fix it up for engineers and
+investors, leading with the wins rather than the failures, after researching what they
+look for. Read with section 9: the front page leads with the strongest supported results
+and the tooling, and every negative result and limitation stays in the README and REPORT
+(rules 3, 4, 13). The polish comes before the day's `make review`, so the commit that
+reaches main carries the polish, a SHIP review, and the 14/14 ship-check together; a polish
+after the release would leave main with a commit G12 does not cover. Commits stay authored
+as Raj Kashikar with his GitHub noreply email (D13), which links them to his account; the
+14 early commits authored before D13 are not rewritten (no force-push).
