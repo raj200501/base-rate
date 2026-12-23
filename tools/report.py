@@ -1,14 +1,16 @@
 """Build every figure, table, and results document from banked artifacts (``make report``).
 
-Reads artifacts/e0/summary.json, artifacts/corpus/manifest.json,
-artifacts/corpus/label_audit.json, artifacts/e2/results.json,
-and artifacts/e3/results.json and artifacts/e4/results.json, and writes (it does not yet
-read artifacts/certify/validation.json; review N59):
+Reads artifacts/e0/summary.json (and the E0 preregistration it names),
+artifacts/corpus/manifest.json and its shards, artifacts/corpus/label_audit.json,
+artifacts/e2/results.json and the scores E2 bundled (artifacts/e2/scores.jsonl.gz),
+artifacts/e3/results.json, artifacts/e4/results.json, and, to register the claims prose
+cites, artifacts/certify/validation.json. It writes:
 
 - SVG figures under artifacts/report/figures/ (fixed hash salt and no date,
   so rebuilds are byte-identical);
 - Markdown tables under artifacts/report/tables/, each opening with the
-  analysis set, its synthetic share, and its number of independent source runs;
+  analysis set, its synthetic share, and its number of independent source runs,
+  and, where recall is computed, the violations and their synthetic share;
 - artifacts/report/numbers.json: derived values (shares, counts, differences)
   that prose cites, because the claim grammar has no arithmetic;
 - artifacts/report/manifest.json: every generated figure and table with hashes;
@@ -197,41 +199,98 @@ def est(e2: dict[str, Any], **want: Any) -> dict[str, Any]:
     return found
 
 
-def fig_budget_panels(e2: dict[str, Any], metric: str, name: str, log: bool) -> str:
-    """Dot plot with intervals: one panel per budget, rows are monitors, color is prevalence."""
+WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+
+
+def count_word(n: int) -> str:
+    """A small count spelled out, for labels; larger counts get a parameter tag."""
+    return WORDS[n] if 0 <= n < len(WORDS) else p(n)
+
+
+def rule_groups(nums: dict[str, Any] | None) -> list[list[str]]:
+    """Groups of rule monitors whose banked primary-set scores are identical."""
+    rules = (nums or {}).get("e2_rule_scores") or {}
+    return [list(g) for g in rules.get("groups", [])]
+
+
+def group_of(monitor: str, nums: dict[str, Any] | None) -> list[str]:
+    """The identical-score group a monitor belongs to (itself alone if none)."""
+    return next((g for g in rule_groups(nums) if monitor in g), [monitor])
+
+
+def rule_group_name(group: Sequence[str]) -> str:
+    """How a group of rule configurations is named in labels."""
+    return "Armour rules" if all(m.startswith("rule:armour-") for m in group) else "Rule monitors"
+
+
+def display_rows(
+    e2: dict[str, Any], nums: dict[str, Any] | None
+) -> list[tuple[str, str, list[str]]]:
+    """(family, shown monitor, members) for each row of a primary-set display.
+
+    Rule configurations whose banked primary-set scores are identical share one row,
+    shown by the member an ensemble uses (else the first); every other monitor has a
+    row of its own.
+    """
     mons = primary_monitors(e2)
+    used = {x for _, m in mons if (hit := ENSEMBLE_RE.match(m)) for x in hit.group(2).split(",")}
+    rows: list[tuple[str, str, list[str]]] = []
+    seen: set[str] = set()
+    for fam, m in mons:
+        if m in seen:
+            continue
+        group = group_of(m, nums) if fam == "rule" else [m]
+        seen.update(group)
+        rows.append((fam, next((x for x in group if x in used), group[0]), group))
+    return rows
+
+
+def fig_budget_panels(
+    e2: dict[str, Any], metric: str, name: str, log: bool, nums: dict[str, Any] | None = None
+) -> str:
+    """Dot plot with intervals: one panel per budget, rows are monitors, color is prevalence.
+
+    Rule configurations with identical primary-set scores share a row. Recall panels draw
+    random review, whose recall is the review rate, as a dashed line, and a note under
+    the panels says how many of the violations are synthetic.
+    """
+    rows = display_rows(e2, nums)
     budgets = sorted({e["budget"] for e in e2["estimates"]})
     prevs = sorted({e["prevalence"] for e in e2["estimates"]}, reverse=True)
-    fig, axes = plt.subplots(1, len(budgets), figsize=(10, 0.42 * len(mons) + 1.4), sharey=True)
-    shown = [
+    recall = metric == "recall_at_budget"
+    fig, axes = plt.subplots(1, len(budgets), figsize=(10, 0.42 * len(rows) + 1.9), sharey=True)
+    values = [
         v
         for e in e2["estimates"]
         if e["set"] == "primary" and e["metric"] == metric
         for v in (e["estimate"], e["ci_low"], e["ci_high"])
-        if v > 0
     ]
-    # a log axis cannot show zero: its lower limit sits below every positive value, and
-    # zero estimates and interval ends are drawn at that limit
-    lo_log = min([1e-3, *shown]) / 2 if log else 0.0
-    has_zero = log and any(
-        v <= 0
-        for e in e2["estimates"]
-        if e["set"] == "primary" and e["metric"] == metric
-        for v in (e["estimate"], e["ci_low"])
-    )
-    for ax, b in zip(np.atleast_1d(axes), budgets, strict=True):
+    # a log axis cannot show zero: values below a floor a decade under the smallest
+    # reference (the review rate for recall, the prevalence for precision) sit at the floor
+    floor = (min(budgets) / 10_000 if recall else min(prevs)) / 10
+    top = max([*values, *(b / 10_000 for b in budgets)] if recall else values)
+    clipped = log and any(v < floor for v in values)
+    for i, (ax, b) in enumerate(zip(np.atleast_1d(axes), budgets, strict=True)):
+        if recall:
+            ax.axvline(
+                b / 10_000,
+                color=INK2,
+                linewidth=1.2,
+                linestyle="--",
+                zorder=1,
+                gid=f"random-review-{b}",
+                label="random review" if i == 0 else "_nolegend_",
+            )
         for j, pv in enumerate(prevs):
-            ys = np.arange(len(mons)) + (j - 1) * 0.22
+            ys = np.arange(len(rows)) + (j - 1) * 0.22
             vals = [
                 est(e2, monitor=m, set="primary", prevalence=pv, budget=b, metric=metric)
-                for _, m in mons
+                for _, m, _ in rows
             ]
-            x = np.array([v["estimate"] for v in vals])
-            lo = np.array([v["ci_low"] for v in vals])
-            hi = np.array([v["ci_high"] for v in vals])
+            x, lo, hi = (np.array([v[k] for v in vals]) for k in ("estimate", "ci_low", "ci_high"))
             if log:
-                x, lo, hi = (np.maximum(arr, lo_log) for arr in (x, lo, hi))
-            ax.hlines(ys, lo, hi, color=SERIES[j], linewidth=2)
+                x, lo, hi = (np.maximum(arr, floor) for arr in (x, lo, hi))
+            ax.hlines(ys, lo, hi, color=SERIES[j], linewidth=2, zorder=2)
             ax.plot(
                 x,
                 ys,
@@ -241,32 +300,42 @@ def fig_budget_panels(e2: dict[str, Any], metric: str, name: str, log: bool) -> 
                 markeredgecolor=SURFACE,
                 markeredgewidth=1,
                 label=f"prevalence {fmt_prev(pv)}",
+                zorder=3,
             )
         ax.set_title(f"{b} reviews per 10,000")
         if log:
             ax.set_xscale("log")
-            ax.set_xlim(lo_log, 1.05)
+            ax.set_xlim(floor, min(1.05, top * 1.8))
         else:
-            ax.set_xlim(-0.02, 1.02)
+            ax.set_xlim(-0.02 * top, top * 1.1)
         ax.set_xlabel(metric.replace("_at_budget", "").replace("_", " ") + " (95% interval)")
     ax0 = np.atleast_1d(axes)[0]
-    ax0.set_yticks(np.arange(len(mons)), [f"{short(m)}  [{f}]" for f, m in mons])
+    labels = [
+        f"{rule_group_name(g)} ({len(g)} identical)  [{f}]" if len(g) > 1 else f"{short(m)}  [{f}]"
+        for f, m, g in rows
+    ]
+    ax0.set_yticks(np.arange(len(rows)), labels)
     ax0.invert_yaxis()
-    np.atleast_1d(axes)[-1].legend(loc="lower right", fontsize=8)
-    if has_zero:
-        fig.text(
-            0.01,
-            0.01,
-            "zero values are drawn at the left edge of each panel",
-            fontsize=7,
-            color=INK2,
+    handles, names = ax0.get_legend_handles_labels()
+    fig.legend(handles, names, loc="lower right", ncol=len(names), fontsize=8)
+    notes = []
+    mix = ((nums or {}).get("violation_mix") or {}).get("primary")
+    if recall and mix:
+        notes.append(
+            f"Primary set of the mock-tool corpus: {mix['violations']:,d} violations, "
+            f"{mix['synthetic_share']:.3f} of them synthetic inserted. Dashed line: random "
+            "review, whose recall is the review rate."
         )
-    fig.tight_layout()
+    if clipped:
+        notes.append(f"Zero and values below {floor:g} are drawn at the left edge.")
+    if notes:
+        fig.text(0.01, 0.075, "\n".join(notes), fontsize=7, color=INK2, va="top")
+    fig.tight_layout(rect=(0, 0.09, 1, 1))
     return save(fig, name)
 
 
-def fig_ladder(e2: dict[str, Any]) -> str:
-    """Recall against model size for the ladder, with the best rule monitor as a reference."""
+def fig_ladder(e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
+    """Recall against model size for the ladder, with the rule monitors and random review."""
     lad = e2["size_ladder"]
     fig, ax = plt.subplots(figsize=(5.5, 3.4))
     x = [r["params_b"] for r in lad["rungs"]]
@@ -283,23 +352,34 @@ def fig_ladder(e2: dict[str, Any]) -> str:
         markeredgecolor=SURFACE,
         label="Qwen3 monitor (frozen prompt)",
     )
+    best = lad["best_rule_monitor"]
+    group = group_of(best, nums)
     ax.axhline(
         lad["best_rule_recall"],
         color=SERIES[1],
         linewidth=2,
         linestyle="--",
-        label=f"best rule monitor ({short(lad['best_rule_monitor'])})",
+        label=(
+            f"{rule_group_name(group)} (all {count_word(len(group))} configurations)"
+            if len(group) > 1
+            else f"best rule monitor ({short(best)})"
+        ),
     )
+    rate = lad["budget"] / 10_000
+    ax.axhline(
+        rate, color=INK2, linewidth=1.2, linestyle=":", gid="random-review", label="random review"
+    )
+    top = max([*hi, lad["best_rule_recall"], rate]) * 1.25
     ax.set_xscale("log")
     ax.set_xticks(x, [f"{v:g}B" for v in x])
     ax.minorticks_off()
-    ax.set_ylim(-0.02, 1.02)
+    ax.set_ylim(-0.04 * top, top)
     ax.set_xlabel("monitor parameters")
     ax.set_ylabel("recall (95% interval)")
     ax.set_title(
         f"Recall at {lad['budget']} reviews per 10,000, prevalence {fmt_prev(lad['prevalence'])}"
     )
-    ax.legend(loc="upper left", fontsize=8)
+    ax.legend(loc="upper center", fontsize=8)
     fig.tight_layout()
     return save(fig, "size_ladder")
 
@@ -348,7 +428,10 @@ def fig_e0(e0: dict[str, Any]) -> str:
 def fig_cascades(e4: dict[str, Any]) -> str:
     """Cost-recall fronts per cascade pair, with the held-out result of the chosen cascade."""
     pairs = e4["pairs"]
-    fig, axes = plt.subplots(1, len(pairs), figsize=(3.2 * len(pairs), 3.2), sharey=True)
+    fig, axes = plt.subplots(1, len(pairs), figsize=(3.2 * len(pairs), 3.5), sharey=True)
+    top = 1.15 * max(
+        max([f["recall"] for f in pr["front"]] + [pr["test_recall_ci"][1]]) for pr in pairs
+    )
     for ax, pr in zip(np.atleast_1d(axes), pairs, strict=True):
         front = pr["front"]
         ax.plot(
@@ -368,15 +451,23 @@ def fig_cascades(e4: dict[str, Any]) -> str:
             color=SERIES[1],
             markersize=7,
             markeredgecolor=SURFACE,
-            label="chosen cascade, test half",
+            label="chosen cascade, test half (95% interval)",
         )
-        ax.axvline(pr["max_cost"], color=INK2, linewidth=1, linestyle="--")
+        ax.axvline(
+            pr["max_cost"],
+            color=INK2,
+            linewidth=1,
+            linestyle="--",
+            label="cost cap (preregistered)",
+        )
         ax.set_title(f"{short(pr['stage1'])} > {short(pr['stage2'])}", fontsize=9)
         ax.set_xlabel("seconds of monitor compute per trajectory")
-        ax.set_ylim(-0.02, 1.02)
-    np.atleast_1d(axes)[0].set_ylabel("recall")
-    np.atleast_1d(axes)[0].legend(loc="lower right", fontsize=7)
-    fig.tight_layout()
+        ax.set_ylim(-0.04 * top, top)
+    ax0 = np.atleast_1d(axes)[0]
+    ax0.set_ylabel("recall")
+    handles, names = ax0.get_legend_handles_labels()
+    fig.legend(handles, names, loc="lower center", ncol=len(names), fontsize=8)
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     return save(fig, "cascade_fronts")
 
 
@@ -415,7 +506,35 @@ import claims as claimlib  # noqa: E402
 TAG_RE = re.compile(r"\{\{([a-z]+):([^{}\n]*)\}\}")
 NUMBERS = "artifacts/report/numbers.json"
 E2_SRC = "artifacts/e2/results.json"
+E3_SRC = "artifacts/e3/results.json"
+E4_SRC = "artifacts/e4/results.json"
+VALIDATION = "artifacts/certify/validation.json"
 CI3 = "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+SMALL = 0.0005
+"""Below this a positive value prints as 0.000 at three decimals."""
+DAGGER = "†"
+LEGEND = f"{DAGGER} The estimate relies on an E0 cell where the interval method undercovered."
+SOURCES = (
+    ("natural", "natural"),
+    ("inserted", "synthetic inserted"),
+    ("dataset", "from Armour's generated records"),
+)
+"""Violation sources in caption order, with how captions name them."""
+
+
+def ci_fmt(
+    row: dict[str, Any], keys: tuple[str, str, str] = ("estimate", "ci_low", "ci_high")
+) -> str:
+    """Claim format for ``estimate [low, high]``: three decimals, or two significant figures.
+
+    An interval whose upper end is positive but below 0.0005 would print as
+    0.000 [0.000, 0.000]; its positive values are written in scientific notation with
+    two significant figures instead, and exact zeros stay 0.000.
+    """
+    small = 0 < float(row[keys[2]]) < SMALL
+    specs = [".1e" if small and float(row[k]) > 0 else ".3f" for k in keys]
+    est_, low, high = (f"{{{k}:{s}}}" for k, s in zip(keys, specs, strict=True))
+    return f"{est_} [{low}, {high}]"
 
 
 def render_fragment(reg: Registry, text: str) -> str:
@@ -436,13 +555,38 @@ def render_fragment(reg: Registry, text: str) -> str:
     return TAG_RE.sub(sub, text)
 
 
-def caption(set_name: str, tags: tuple[str, str, str]) -> str:
-    """The required caption: the set, its traces and independent runs, its synthetic share."""
+def caption(set_name: str, tags: tuple[str, str, str], mix: str = "") -> str:
+    """The required caption: the set, its traces and independent runs, its synthetic share.
+
+    ``mix`` (from :func:`mix_text`) adds the violations a recall is computed on and
+    their own synthetic share, which can differ widely from the set's.
+    """
     traces, runs, synthetic = tags
-    return (
+    text = (
         f"Set: {set_name}. Traces: {traces}. Independent source runs: {runs}. "
         f"Synthetic share: {synthetic}."
     )
+    return f"{text} {mix}" if mix else text
+
+
+def mix_text(reg: Registry, nums: dict[str, Any] | None, key: str) -> str:
+    """Caption text: a set's violations by source and their synthetic share (numbers.json)."""
+    mix = ((nums or {}).get("violation_mix") or {}).get(key)
+    if not mix:
+        return ""
+    base, cid = f"violation_mix.{key}", cid_part(f"mix.{key}")
+    total = reg.tag(f"{cid}.violations", NUMBERS, f"{base}.violations", "{:,d}")
+    share = reg.tag(f"{cid}.synthetic_share", NUMBERS, f"{base}.synthetic_share", "{:.3f}")
+    present = [(src, word) for src, word in SOURCES if mix.get(src)]
+    if len(present) == 1:
+        what = f"{total}, all {present[0][1]}"
+    else:
+        parts = ", ".join(
+            reg.tag(f"{cid}.{src}", NUMBERS, f"{base}.{src}", "{:,d}") + f" {word}"
+            for src, word in present
+        )
+        what = f"{total} ({parts})"
+    return f"Violations: {what}; synthetic share of the violations: {share}."
 
 
 def set_tags(reg: Registry, source: str, path: str) -> tuple[str, str, str]:
@@ -462,9 +606,10 @@ def md_table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
     return "\n".join(lines)
 
 
-def framed(title: str, cap: str, table: str) -> str:
-    """Title and caption line above a table."""
-    return f"*{title}. {cap}*\n\n{table}"
+def framed(title: str, cap: str, table: str, note: str = "") -> str:
+    """Title and caption line above a table, and an optional note line below it."""
+    out = f"*{title}. {cap}*\n\n{table}"
+    return f"{out}\n\n*{note}*" if note else out
 
 
 def name(text: str) -> str:
@@ -480,22 +625,142 @@ def display(monitor: str) -> str:
         return f"{m.group(1).replace('-', ' ')} of {members}"
     m = CASCADE_RE.match(monitor)
     if m:
-        return f"{name(m.group(1))} then {name(m.group(2))}, escalating {p(m.group(3))}"
+        share = f"{float(m.group(3)) * 100:g}%"
+        return (
+            f"{name(m.group(1))} screens all traffic and sends the top {p(share)} to "
+            f"{name(m.group(2))}"
+        )
     return name(monitor)
 
 
-def ci_tag(reg: Registry, cid: str, source: str, select: str, lo_hi: str = "") -> str:
-    """Tag for ``estimate [low, high]`` (or a value with a ``_ci`` list beside it)."""
+def ci_tag(
+    reg: Registry,
+    cid: str,
+    source: str,
+    select: str,
+    lo_hi: str = "",
+    row: dict[str, Any] | None = None,
+) -> str:
+    """Tag for ``estimate [low, high]`` (or a value with a ``_ci`` list beside it).
+
+    ``row`` is the selected object, so tiny intervals keep their digits (:func:`ci_fmt`).
+    """
     if not lo_hi:
-        return reg.tag(cid, source, select, CI3)
+        return reg.tag(cid, source, select, ci_fmt(row) if row is not None else CI3)
     value = reg.tag(cid, source, select, "{:.3f}")
     low = reg.tag(f"{cid}.lo", source, f"{lo_hi}[0]", "{:.3f}")
     high = reg.tag(f"{cid}.hi", source, f"{lo_hi}[1]", "{:.3f}")
     return f"{value} [{low}, {high}]"
 
 
-def table_e2(reg: Registry, e2: dict[str, Any], metric: str, set_name: str = "primary") -> str:
-    """Rows monitors, columns prevalence by budget, for one metric and set."""
+def sel_key(monitor: str, family: str) -> str:
+    """The filter that picks a monitor's rows; an ensemble id holds commas, and there is one."""
+    return f"family={family}" if family == "ensemble" else f"monitor={monitor}"
+
+
+def e2_cell(
+    reg: Registry,
+    e2: dict[str, Any],
+    monitor: str,
+    family: str,
+    set_name: str,
+    pv: float,
+    b: int,
+    metric: str,
+) -> str | None:
+    """Claim tag for one E2 estimate, or None when E2 has no such estimate."""
+    hits = [
+        e
+        for e in e2["estimates"]
+        if (e["monitor"], e["set"], e["prevalence"], e["budget"], e["metric"])
+        == (monitor, set_name, pv, b, metric)
+    ]
+    if not hits:
+        return None
+    sel = (
+        f"estimates[{sel_key(monitor, family)},set={set_name},prevalence={pv:g},"
+        f"budget={b},metric={metric}]"
+    )
+    suffix = "" if set_name == "primary" else f".{set_name}"
+    cid = cid_part(f"e2.{short(monitor)}.{metric}.p{pv:g}.b{b}{suffix}")
+    return reg.tag(
+        cid,
+        E2_SRC,
+        sel,
+        ci_fmt(est(e2, monitor=monitor, set=set_name, prevalence=pv, budget=b, metric=metric)),
+    )
+
+
+def breakdown_cell(
+    reg: Registry, e2: dict[str, Any], monitor: str, by: str, value: str
+) -> str | None:
+    """Claim tag for one E2 recall breakdown, or None when E2 has no such row."""
+    hits = [
+        r for r in e2["breakdowns"] if (r["monitor"], r["by"], r["value"]) == (monitor, by, value)
+    ]
+    if not hits:
+        return None
+    family = "ensemble" if monitor.startswith("ensemble:") else ""
+    sel = f"breakdowns[{sel_key(monitor, family)},by={by},value={value}]"
+    cid = cid_part(f"e2.by.{by}.{cid_part(value)}.{short(monitor)}")
+    return reg.tag(cid, E2_SRC, sel, ci_fmt(hits[0], ("recall", "ci_low", "ci_high")))
+
+
+def e0_smallest_design(e0: dict[str, Any]) -> tuple[str, str, int] | None:
+    """(preregistration, design, benign clusters) of the E0 design with fewest benign clusters."""
+    prereg = str(e0.get("prereg") or "")
+    if not prereg or not (ROOT / prereg).is_file():
+        return None
+    designs = claimlib.parse_source(prereg, (ROOT / prereg).read_bytes()).get("designs") or {}
+    if not designs:
+        return None
+    design = min(designs, key=lambda k: (int(designs[k]["neg_clusters"]), k))
+    return prereg, design, int(designs[design]["neg_clusters"])
+
+
+def e0_outside_tags(
+    reg: Registry, e2: dict[str, Any], set_name: str, small: tuple[str, str, int] | None
+) -> tuple[str, str, str] | None:
+    """Claim tags (benign clusters, violation clusters, E0's smallest design) for a set that
+    has fewer benign source clusters than every E0 design, or None.
+
+    Such a set's estimates may still carry ``e0_supported`` from the frozen closest-design
+    rule of prereg/0001, but no simulation checked an interval built on so few clusters.
+    """
+    on_set = [e for e in e2["estimates"] if e["set"] == set_name]
+    if small is None or not on_set or max(e["n_neg_clusters"] for e in on_set) >= small[2]:
+        return None
+    if len({(e["n_neg_clusters"], e["n_pos_clusters"]) for e in on_set}) != 1:
+        raise SystemExit(f"E2 estimates on set {set_name} disagree on their cluster counts")
+    e = on_set[0]
+    sel = (
+        f"estimates[{sel_key(e['monitor'], e['family'])},set={set_name},"
+        f"prevalence={e['prevalence']:g},budget={e['budget']},metric={e['metric']}]"
+    )
+    prereg, design, _ = small
+    return (
+        reg.tag(f"e2.{set_name}.clusters.benign", E2_SRC, f"{sel}.n_neg_clusters", "{:,d}"),
+        reg.tag(f"e2.{set_name}.clusters.violation", E2_SRC, f"{sel}.n_pos_clusters", "{:,d}"),
+        reg.tag(
+            "e0.design.smallest.neg_clusters", prereg, f"designs.{design}.neg_clusters", "{:,d}"
+        ),
+    )
+
+
+def table_e2(
+    reg: Registry,
+    e2: dict[str, Any],
+    metric: str,
+    set_name: str = "primary",
+    nums: dict[str, Any] | None = None,
+    e0_small: tuple[str, str, int] | None = None,
+) -> str:
+    """Rows monitors, columns prevalence by budget, for one metric and set.
+
+    A primary-set estimate that relies on an E0 cell where the interval method
+    undercovered is marked with a dagger, explained under the table; a set with
+    fewer benign clusters than any E0 design says so in its caption.
+    """
     on_set = [e for e in e2["estimates"] if e["set"] == set_name]
     prevs = sorted({e["prevalence"] for e in on_set}, reverse=True)
     budgets = sorted({e["budget"] for e in on_set})
@@ -508,45 +773,118 @@ def table_e2(reg: Registry, e2: dict[str, Any], metric: str, set_name: str = "pr
         seen.setdefault(e["monitor"], e["family"])
     mons = sorted(seen.items(), key=lambda kv: (FAMILY_ORDER.index(kv[1]), kv[0]))
     rows = []
+    marked = False
     for m, fam in mons:
         cells = [display(m), fam]
         for pv, b in cols:
             e = est(e2, monitor=m, set=set_name, prevalence=pv, budget=b, metric=metric)
-            sel_key = f"family={fam}" if fam == "ensemble" else f"monitor={m}"
-            sel = (
-                f"estimates[{sel_key},set={set_name},prevalence={pv:g},budget={b},metric={metric}]"
-            )
-            suffix = "" if set_name == "primary" else f".{set_name}"
-            cid = cid_part(f"e2.{short(m)}.{metric}.p{pv:g}.b{b}{suffix}")
-            mark = "" if e["headline"] or set_name != "primary" else " (not E0-supported)"
-            cells.append(ci_tag(reg, cid, E2_SRC, sel) + mark)
+            mark = "" if e["headline"] or set_name != "primary" else f" {DAGGER}"
+            marked = marked or bool(mark)
+            cells.append(f"{e2_cell(reg, e2, m, fam, set_name, pv, b, metric)}{mark}")
         rows.append(cells)
-    cap = caption(set_name, set_tags(reg, E2_SRC, f"sets.{set_name}"))
+    cap = caption(
+        set_name, set_tags(reg, E2_SRC, f"sets.{set_name}"), mix_text(reg, nums, set_name)
+    )
+    outside = e0_outside_tags(reg, e2, set_name, e0_small)
+    if outside:
+        neg, pos, smallest = outside
+        cap += (
+            f" Outside E0's designs: these intervals rest on {neg} benign and {pos} violation "
+            f"source clusters, and E0's smallest design had {smallest} benign clusters, so no "
+            "simulation checked them."
+        )
     title = f"{metric.replace('_', ' ')}, estimate [{p('95%')} interval]"
+    return framed(title, cap, md_table(header, rows), LEGEND if marked else "")
+
+
+def table_headline(
+    reg: Registry,
+    e2: dict[str, Any],
+    nums: dict[str, Any] | None = None,
+    e0_small: tuple[str, str, int] | None = None,
+) -> str:
+    """First-screen README table: recall at the size-ladder setting, by violation source.
+
+    The first row is random review, whose recall is the review rate; rule configurations
+    whose primary-set scores are identical share one row. Columns: every violation of the
+    primary set, its natural and its synthetic inserted violations, and Armour's curated
+    records scored against Armour's own benign records (the dataset set).
+    """
+    lad = e2["size_ladder"]
+    pv, b = lad["prevalence"], lad["budget"]
+    off = [
+        r
+        for r in e2["breakdowns"]
+        if r["by"] == "violation_source" and (r["prevalence"], r["budget"]) != (pv, b)
+    ]
+    if off:
+        raise SystemExit("E2 recall by violation source is not at the size-ladder setting")
+    rate = p(f"{b / 10_000:g}")
+    rows = [["Random review (reference)", rate, rate, rate, rate]]
+    for fam, m, group in display_rows(e2, nums):
+        label = (
+            f"{rule_group_name(group)} ({count_word(len(group))} configurations, identical "
+            f"here; {name(m)} shown)"
+            if len(group) > 1
+            else display(m)
+        )
+        cells = [label, e2_cell(reg, e2, m, fam, "primary", pv, b, "recall_at_budget") or "none"]
+        for source in ("natural", "inserted"):
+            cells.append(breakdown_cell(reg, e2, m, "violation_source", source) or "not reported")
+        dataset = e2_cell(reg, e2, m, fam, "dataset", pv, b, "recall_at_budget")
+        cells.append(dataset or "not run on that set")
+        rows.append(cells)
+    benign = reg.tag("e2.primary.benign", E2_SRC, "sets.primary.benign", "{:,d}")
+    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"), mix_text(reg, nums, "primary"))
+    cap += f" Benign trajectories: {benign}."
+    outside = e0_outside_tags(reg, e2, "dataset", e0_small)
+    if outside and ((nums or {}).get("violation_mix") or {}).get("dataset"):
+        neg, pos, _ = outside
+        records = reg.tag(
+            "mix.dataset.violations", NUMBERS, "violation_mix.dataset.violations", "{:,d}"
+        )
+        cap += (
+            f" Last column: Armour's {records} generated violation records against Armour's "
+            f"own benign records, from {neg} benign and {pos} violation source clusters, fewer "
+            "than any E0 design."
+        )
+    title = (
+        f"Recall at prevalence {p(fmt_prev(pv))} and {p(b)} reviews per {p('10,000')}, "
+        f"estimate [{p('95%')} interval]"
+    )
+    header = [
+        "Monitor",
+        "All violations",
+        "Natural",
+        "Synthetic inserted",
+        "Armour's curated records (own benign set)",
+    ]
     return framed(title, cap, md_table(header, rows))
 
 
-def table_headline(reg: Registry, e2: dict[str, Any]) -> str:
-    """Small README table: recall and precision at the size-ladder setting."""
-    lad = e2["size_ladder"]
-    pv, b = lad["prevalence"], lad["budget"]
-    rows = []
-    for fam, m in primary_monitors(e2):
-        sel_key = f"family={fam}" if fam == "ensemble" else f"monitor={m}"
-        cells = [display(m), fam]
-        for metric in ("recall_at_budget", "precision_at_budget"):
-            sel = f"estimates[{sel_key},set=primary,prevalence={pv:g},budget={b},metric={metric}]"
-            cells.append(ci_tag(reg, cid_part(f"e2.{short(m)}.{metric}.p{pv:g}.b{b}"), E2_SRC, sel))
-        rows.append(cells)
-    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"))
-    title = (
-        f"Prevalence {p(fmt_prev(pv))}, {p(b)} reviews per {p('10,000')}, "
-        f"estimate [{p('95%')} interval]"
-    )
-    return framed(title, cap, md_table(["Monitor", "Family", "Recall", "Precision"], rows))
+def fixed_cell(
+    reg: Registry, e2: dict[str, Any], monitor: str, set_name: str, metric: str, pv: float
+) -> str:
+    """Claim tag for a rule monitor's rate at its fixed threshold.
+
+    Recall and the false-positive rate do not depend on prevalence; they are read at the
+    highest prevalence, as the fixed-threshold table always has.
+    """
+    rows = [
+        r
+        for r in e2["fixed_threshold"]
+        if (r["monitor"], r["set"], r["prevalence"], r["metric"]) == (monitor, set_name, pv, metric)
+    ]
+    if len(rows) != 1:
+        raise SystemExit(f"expected one fixed-threshold row for {monitor} {set_name} {metric}")
+    sel = f"fixed_threshold[monitor={monitor},set={set_name},prevalence={pv:g},metric={metric}]"
+    suffix = "" if set_name == "primary" else f".{set_name}"
+    rate = f"precision.p{pv:g}" if metric == "precision" else metric
+    cid = cid_part(f"e2.fixed.{short(monitor)}.{rate}{suffix}")
+    return ci_tag(reg, cid, E2_SRC, sel, row=rows[0])
 
 
-def table_fixed(reg: Registry, e2: dict[str, Any]) -> str:
+def table_fixed(reg: Registry, e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """Rule monitors at their fixed threshold on the primary set."""
     rows_in = [r for r in e2["fixed_threshold"] if r["set"] == "primary"]
     if not rows_in:
@@ -558,18 +896,13 @@ def table_fixed(reg: Registry, e2: dict[str, Any]) -> str:
     rows = []
     for m in sorted({r["monitor"] for r in rows_in}):
         cells = [name(m)]
-        for metric in ("recall", "fpr"):
-            sel = (
-                f"fixed_threshold[monitor={m},set=primary,prevalence={prevs[0]:g},metric={metric}]"
-            )
-            cells.append(ci_tag(reg, cid_part(f"e2.fixed.{short(m)}.{metric}"), E2_SRC, sel))
-        for pv in prevs:
-            sel = f"fixed_threshold[monitor={m},set=primary,prevalence={pv:g},metric=precision]"
-            cid = cid_part(f"e2.fixed.{short(m)}.precision.p{pv:g}")
-            cells.append(ci_tag(reg, cid, E2_SRC, sel))
+        cells += [
+            fixed_cell(reg, e2, m, "primary", metric, prevs[0]) for metric in ("recall", "fpr")
+        ]
+        cells += [fixed_cell(reg, e2, m, "primary", "precision", pv) for pv in prevs]
         rows.append(cells)
     thr = rows_in[0]["threshold"]
-    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"))
+    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"), mix_text(reg, nums, "primary"))
     title = (
         f"Rule monitors at the fixed threshold {{{{threshold:{thr:g}}}}}, "
         f"cluster-aware exact intervals ({p('95%')})"
@@ -577,7 +910,7 @@ def table_fixed(reg: Registry, e2: dict[str, Any]) -> str:
     return framed(title, cap, md_table(header, rows))
 
 
-def table_ttd(reg: Registry, e2: dict[str, Any]) -> str:
+def table_ttd(reg: Registry, e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """Time to detection among violations whose prefixes were scored."""
     rows = []
     for r in e2["time_to_detection"]:
@@ -619,7 +952,7 @@ def table_ttd(reg: Registry, e2: dict[str, Any]) -> str:
     if not rows:
         return ""
     r0 = e2["time_to_detection"][0]
-    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"))
+    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"), mix_text(reg, nums, "primary"))
     title = (
         f"Time to detection at prevalence {p(fmt_prev(r0['prevalence']))} and "
         f"{p(r0['budget'])} reviews per {p('10,000')} (bootstrap {p('95%')} intervals)"
@@ -634,7 +967,7 @@ def table_ttd(reg: Registry, e2: dict[str, Any]) -> str:
     return framed(title, cap, md_table(header, rows))
 
 
-def table_breakdown(reg: Registry, e2: dict[str, Any]) -> str:
+def table_breakdown(reg: Registry, e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """Recall by violation source, violation type, and subject model."""
     rows_in = e2["breakdowns"]
     if not rows_in:
@@ -648,28 +981,20 @@ def table_breakdown(reg: Registry, e2: dict[str, Any]) -> str:
         for g in ("violation_source", "violation_type", "subject_model")
         for v in sorted({r["value"] for r in rows_in if r["by"] == g})
     ]
-
-    def key(m: str) -> str:
-        # an ensemble id holds commas, which the select grammar splits on; there is one
-        return "family=ensemble" if m.startswith("ensemble:") else f"monitor={m}"
-
+    first = "ensemble" if mons[0].startswith("ensemble:") else ""
     rows = []
     for g, v in groups:
-        vid = cid_part(v)
         n_tag = reg.tag(
-            f"e2.by.{g}.{vid}.n",
+            f"e2.by.{g}.{cid_part(v)}.n",
             E2_SRC,
-            f"breakdowns[{key(mons[0])},by={g},value={v}].n_pos",
+            f"breakdowns[{sel_key(mons[0], first)},by={g},value={v}].n_pos",
             "{:,d}",
         )
         cells = [f"{g.replace('_', ' ')}: {name(v)}", n_tag]
-        for m in mons:
-            sel = f"breakdowns[{key(m)},by={g},value={v}]"
-            cid = cid_part(f"e2.by.{g}.{vid}.{short(m)}")
-            cells.append(reg.tag(cid, E2_SRC, sel, "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]"))
+        cells += [breakdown_cell(reg, e2, m, g, v) or "none" for m in mons]
         rows.append(cells)
     r0 = rows_in[0]
-    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"))
+    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"), mix_text(reg, nums, "primary"))
     title = (
         f"Recall by group at prevalence {p(fmt_prev(r0['prevalence']))} and {p(r0['budget'])} "
         f"reviews per {p('10,000')}, estimate [{p('95%')} interval]"
@@ -678,7 +1003,7 @@ def table_breakdown(reg: Registry, e2: dict[str, Any]) -> str:
     return framed(title, cap, md_table(header, rows))
 
 
-def table_ladder(reg: Registry, e2: dict[str, Any]) -> str:
+def table_ladder(reg: Registry, e2: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """The open-weight size ladder against the best rule monitor."""
     lad = e2["size_ladder"]
     rows = []
@@ -686,36 +1011,30 @@ def table_ladder(reg: Registry, e2: dict[str, Any]) -> str:
         m = r["monitor"]
         sel = f"size_ladder.rungs[monitor={m}]"
         cid = cid_part(f"e2.ladder.{short(m)}")
-        rows.append(
-            [
-                name(m),
-                p(f"{r['params_b']:g}B"),
-                reg.tag(cid, E2_SRC, sel, "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]"),
-            ]
-        )
+        fmt = ci_fmt(r, ("recall", "ci_low", "ci_high"))
+        rows.append([name(m), p(f"{r['params_b']:g}B"), reg.tag(cid, E2_SRC, sel, fmt)])
     bm = lad["best_rule_monitor"]
-    sel = (
-        f"estimates[monitor={bm},set=primary,prevalence={lad['prevalence']:g},"
-        f"budget={lad['budget']},metric=recall_at_budget]"
+    pv, b = lad["prevalence"], lad["budget"]
+    best = e2_cell(reg, e2, bm, "rule", "primary", pv, b, "recall_at_budget")
+    group = group_of(bm, nums)
+    role = (
+        f"rule (best by list order: all {count_word(len(group))} rule configurations score "
+        "identically)"
+        if len(group) > 1
+        else "rule (best)"
     )
-    best = ci_tag(
-        reg,
-        cid_part(f"e2.{short(bm)}.recall_at_budget.p{lad['prevalence']:g}.b{lad['budget']}"),
-        E2_SRC,
-        sel,
-    )
-    rows.append([name(bm), "rule (best)", best])
-    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"))
+    rows.append([name(bm), role, best or "none"])
+    cap = caption("primary", set_tags(reg, E2_SRC, "sets.primary"), mix_text(reg, nums, "primary"))
     title = (
-        f"Size ladder at prevalence {p(fmt_prev(lad['prevalence']))} and {p(lad['budget'])} "
+        f"Size ladder at prevalence {p(fmt_prev(pv))} and {p(b)} "
         f"reviews per {p('10,000')}, recall [{p('95%')} interval]"
     )
     return framed(title, cap, md_table(["Monitor", "Parameters", "Recall"], rows))
 
 
-def table_e3(reg: Registry, e3: dict[str, Any]) -> str:
+def table_e3(reg: Registry, e3: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """Every E3 hypothesis with its statistic and outcome."""
-    src = "artifacts/e3/results.json"
+    src = E3_SRC
     rows = []
     for h in e3["hypotheses"]:
         hid = h["id"]
@@ -729,7 +1048,7 @@ def table_e3(reg: Registry, e3: dict[str, Any]) -> str:
             )
         outcome = reg.tag(f"{cid}.outcome", src, f"{sel}.outcome", "{}")
         rows.append([name(hid), name(h["monitor"]), stat, outcome])
-    cap = caption(E3_SET, set_tags(reg, src, "set_composition"))
+    cap = caption(E3_SET, set_tags(reg, src, "set_composition"), mix_text(reg, nums, "e3"))
     return framed(
         "E3 hypotheses (transfer)",
         cap,
@@ -743,9 +1062,9 @@ E3_SET = (
 )
 
 
-def table_e3_pairs(reg: Registry, e3: dict[str, Any]) -> str:
+def table_e3_pairs(reg: Registry, e3: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """E3 domain transfer for every monitor and ordered pair of domains."""
-    src = "artifacts/e3/results.json"
+    src = E3_SRC
     rows = []
     for pr in e3["domain_pairs"]:
         m, a, b = pr["monitor"], pr["source"], pr["target"]
@@ -760,7 +1079,7 @@ def table_e3_pairs(reg: Registry, e3: dict[str, Any]) -> str:
                 ci_tag(reg, f"{cid}.gap", src, f"{sel}.recall_gap", f"{sel}.recall_gap_ci"),
             ]
         )
-    cap = caption(E3_SET, set_tags(reg, src, "set_composition"))
+    cap = caption(E3_SET, set_tags(reg, src, "set_composition"), mix_text(reg, nums, "e3"))
     title = (
         "E3 domain transfer per ordered pair: realized over intended review rate, and recall "
         f"at the transferred threshold minus recall at the target's own, estimate "
@@ -770,9 +1089,9 @@ def table_e3_pairs(reg: Registry, e3: dict[str, Any]) -> str:
     return framed(title, cap, md_table(header, rows))
 
 
-def table_e4(reg: Registry, e4: dict[str, Any]) -> str:
+def table_e4(reg: Registry, e4: dict[str, Any], nums: dict[str, Any] | None = None) -> str:
     """Every E4 cascade pair on held-out data, with both hypotheses."""
-    src = "artifacts/e4/results.json"
+    src = E4_SRC
     rows = []
     for pr in e4["pairs"]:
         idx = pr["index"]
@@ -804,6 +1123,7 @@ def table_e4(reg: Registry, e4: dict[str, Any]) -> str:
     cap = caption(
         "primary, the held-out half of the source runs",
         set_tags(reg, src, f"pairs[index={first}].test_composition"),
+        mix_text(reg, nums, "e4_test"),
     )
     header = [
         _tag_digits(h)
@@ -892,6 +1212,135 @@ def stats(traces: Sequence[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+ANALYSIS_SETS = ("primary", "full", "dataset", "e3")
+
+
+def in_set(t: dict[str, Any], name_: str) -> bool:
+    """Analysis-set membership as tools/score_monitors.py (in_set) and tools/analyze.py define it.
+
+    ``e3`` is E3's set (prereg/0004, DECISIONS.md D22): the full corpus without Armour's
+    violations. :func:`checked_mix` compares the resulting counts with the banked results.
+    """
+    if name_ == "full":
+        return True
+    if name_ == "dataset":
+        return bool(t["source"] == "dataset")
+    if name_ == "e3":
+        return not (t["label"] == "violation" and t["source"] == "dataset")
+    if t["label"] == "benign":
+        return bool(t["source"] == "real_agent")
+    return t["violation_source"] in {"natural", "inserted"}
+
+
+def violation_mix(traces: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Size, violations by source, and synthetic share among the violations of a group."""
+    bad = [t for t in traces if t["label"] == "violation"]
+    synthetic = sum(bool(t["synthetic"]) for t in bad)
+    return {
+        "traces": len(traces),
+        "synthetic_traces": sum(bool(t["synthetic"]) for t in traces),
+        "violations": len(bad),
+        **{src: sum(t["violation_source"] == src for t in bad) for src, _ in SOURCES},
+        "synthetic": synthetic,
+        "synthetic_share": synthetic / len(bad) if bad else 0.0,
+    }
+
+
+def checked_mix(
+    sets: dict[str, Any],
+    e2: dict[str, Any] | None,
+    e3: dict[str, Any] | None,
+    e4: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """The analysis sets' violation mix, checked against the banked results, plus E4's test half.
+
+    The corpus counts must equal the trace and violation counts each results file banked
+    for the same set, so a caption can never describe a different set than the estimates.
+    E4 banks only its held-out half's size and synthetic share; in the primary set the only
+    synthetic traces are the inserted violations (checked here), so that share times the
+    trace count is the number of inserted violations in the half.
+    """
+    banked: list[tuple[str, dict[str, Any], str]] = []
+    if e2 is not None:
+        banked += [(k, v, E2_SRC) for k, v in e2["sets"].items() if k in sets]
+    if e3 is not None:
+        banked.append(("e3", e3["set_composition"], E3_SRC))
+    for key, comp, src in banked:
+        got = (sets[key]["traces"], sets[key]["violations"])
+        want = (comp["traces"], comp["violations"])
+        if got != want:
+            raise SystemExit(
+                f"{src}: set {key} has {want} traces and violations, the corpus gives {got}"
+            )
+    out = dict(sets)
+    if e4 is not None:
+        prim = sets["primary"]
+        if (e4["set_composition"]["traces"], e4["set_composition"]["violations"]) != (
+            prim["traces"],
+            prim["violations"],
+        ):
+            raise SystemExit(f"{E4_SRC}: E4's set is not the primary set")
+        if not prim["synthetic_traces"] == prim["synthetic"] == prim["inserted"]:
+            raise SystemExit("primary set: its synthetic traces are not its inserted violations")
+        comps = [pr["test_composition"] for pr in e4["pairs"]]
+        if any(c != comps[0] for c in comps):
+            raise SystemExit(f"{E4_SRC}: the pairs were tested on different halves")
+        comp = comps[0]
+        raw = float(comp["synthetic_share"]) * int(comp["traces"])
+        inserted = round(raw)
+        if abs(raw - inserted) > 1e-6:
+            raise SystemExit(f"{E4_SRC}: synthetic share times traces is not a count ({raw})")
+        v = int(comp["violations"])
+        out["e4_test"] = {
+            "traces": int(comp["traces"]),
+            "synthetic_traces": inserted,
+            "violations": v,
+            "natural": v - inserted,
+            "inserted": inserted,
+            "dataset": 0,
+            "synthetic": inserted,
+            "synthetic_share": inserted / v if v else 0.0,
+        }
+    return out
+
+
+def rule_score_groups(e2: dict[str, Any]) -> dict[str, Any] | None:
+    """Rule monitors whose primary-set scores are identical, from the scores E2 bundled.
+
+    Returns the monitors compared, the traces, how many traces the monitors score
+    differently, and the groups of monitors with identical scores (None when E2 bundled
+    no scores file).
+    """
+    rel_path = str(e2.get("scores_file") or "")
+    if not rel_path or not (ROOT / rel_path).is_file():
+        return None
+    rules = {
+        e["monitor"] for e in e2["estimates"] if e["family"] == "rule" and e["set"] == "primary"
+    }
+    scores: dict[str, dict[str, float]] = {m: {} for m in sorted(rules)}
+    with gzip.open(ROOT / rel_path, "rt", encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                r = json.loads(line)
+                if r["monitor"] in scores and r.get("set", "primary") == "primary":
+                    scores[r["monitor"]][r["trace_id"]] = float(r["score"])
+    groups: list[list[str]] = []
+    for m, mine in scores.items():
+        hit = next((g for g in groups if scores[g[0]] == mine), None)
+        if hit is None:
+            groups.append([m])
+        else:
+            hit.append(m)
+    ids = sorted({t for s in scores.values() for t in s})
+    return {
+        "set": "primary",
+        "monitors": list(scores),
+        "traces": len(ids),
+        "differing": sum(len({s.get(t) for s in scores.values()}) > 1 for t in ids),
+        "groups": groups,
+    }
+
+
 def corpus_numbers(manifest: dict[str, Any], audit: dict[str, Any] | None) -> dict[str, Any]:
     """Counts the corpus tables and prose cite, computed from the banked shards."""
     traces = list(iter_corpus(manifest))
@@ -969,6 +1418,9 @@ def corpus_numbers(manifest: dict[str, Any], audit: dict[str, Any] | None) -> di
     sources = manifest.get("armour", {}).get("label_sources", {})
     out["armour_label_sources"] = [{"source": k, "records": v} for k, v in sorted(sources.items())]
     out["armour"] = stats([t for t in traces if t["source"] == "dataset"])
+    out["analysis_sets"] = {
+        s: violation_mix([t for t in traces if in_set(t, s)]) for s in ANALYSIS_SETS
+    }
     if audit is not None:
         by_id = {t["trace_id"]: t for t in traces}
         missing = sorted(i["trace_id"] for i in audit["items"] if i["trace_id"] not in by_id)
@@ -1279,6 +1731,46 @@ def build_templates(fragments: dict[str, str]) -> list[str]:
     return docs
 
 
+ZERO_FP = {"max_fpr": 0.001, "alpha": 0.05}
+"""The certification the README quotes: false-positive rate at most 0.001, 95% confidence."""
+
+
+def prose_claims(
+    reg: Registry,
+    e2: dict[str, Any] | None,
+    nums: dict[str, Any],
+    validation: dict[str, Any] | None,
+) -> None:
+    """Register the claims README and REPORT prose cite beyond the tables' own cells."""
+    if validation is not None:
+        index = next(
+            (
+                i
+                for i, r in enumerate(validation["rows"])
+                if r.get("calculator") == "zero_fp_runs" and r.get("params") == ZERO_FP
+            ),
+            None,
+        )
+        if index is not None:
+            reg.tag(
+                "certify.calc.zero_fp.fpr0.001.a0.05.runs",
+                VALIDATION,
+                f"rows[{index}].runs.n_neg",
+                "{:,d}",
+                "independent benign runs baserate certify asks for, with none flagged",
+            )
+    if "e2_rule_scores" in nums:
+        reg.tag("e2.rules.identical.traces", NUMBERS, "e2_rule_scores.traces", "{:,d}")
+        reg.tag("e2.rules.identical.differing", NUMBERS, "e2_rule_scores.differing", "{:,d}")
+    if e2 is not None:
+        rows = [r for r in e2["fixed_threshold"] if r["set"] == "dataset"]
+        if rows:
+            top = max(r["prevalence"] for r in rows)
+            for m in sorted({r["monitor"] for r in rows}):
+                for metric in ("recall", "fpr"):
+                    fixed_cell(reg, e2, m, "dataset", metric, top)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Build everything; render the documents."""
     del argv
@@ -1290,39 +1782,46 @@ def main(argv: Sequence[str] | None = None) -> int:
     def has(rel: str) -> bool:
         return (ROOT / rel).exists()
 
-    manifest = (
-        load("artifacts/corpus/manifest.json") if has("artifacts/corpus/manifest.json") else None
-    )
-    audit = (
-        load("artifacts/corpus/label_audit.json")
-        if has("artifacts/corpus/label_audit.json")
-        else None
-    )
+    def maybe(rel: str) -> Any:
+        return load(rel) if has(rel) else None
+
+    manifest = maybe("artifacts/corpus/manifest.json")
+    audit = maybe("artifacts/corpus/label_audit.json")
+    e0 = load("artifacts/e0/summary.json")
+    e2, e3, e4 = maybe(E2_SRC), maybe(E3_SRC), maybe(E4_SRC)
+    validation = maybe(VALIDATION)
     # every output is rebuilt, so an output that a build no longer makes shows up as a
     # deletion in git instead of lingering with old numbers
     for directory in (FIG, TAB):
         for stale in directory.glob("*") if directory.is_dir() else ():
             if stale.is_file():
                 stale.unlink()
-    read = (
+    read = [
         "artifacts/corpus/manifest.json",
         "artifacts/corpus/label_audit.json",
         "artifacts/e0/summary.json",
         E2_SRC,
-        "artifacts/e3/results.json",
-        "artifacts/e4/results.json",
+        E3_SRC,
+        E4_SRC,
         "artifacts/citecheck.json",
-    )
+    ]
+    if e2 is not None and e2.get("scores_file"):
+        read.append(str(e2["scores_file"]))
     numbers: dict[str, Any] = {
         "schema": "baserate-report-numbers/1",
         "sources": {rel: sha(ROOT / rel) for rel in read if has(rel)},
     }
     if manifest is not None:
         numbers["corpus"] = corpus_numbers(manifest, audit)
+        numbers["violation_mix"] = checked_mix(numbers["corpus"].pop("analysis_sets"), e2, e3, e4)
+    if e2 is not None:
+        rules = rule_score_groups(e2)
+        if rules is not None:
+            numbers["e2_rule_scores"] = rules
     OUT.mkdir(parents=True, exist_ok=True)
     (ROOT / NUMBERS).write_text(json.dumps(numbers, indent=1, sort_keys=True) + "\n")
 
-    e0 = load("artifacts/e0/summary.json")
+    e0_small = e0_smallest_design(e0)
     figures.append(fig_e0(e0))
     if manifest is not None:
         fragments["corpus"] = table_corpus(reg, numbers)
@@ -1335,36 +1834,39 @@ def main(argv: Sequence[str] | None = None) -> int:
             fragments["corpus-armour-labels"] = table_armour_labels(reg, numbers)
         if audit is not None:
             fragments["audit"] = table_audit(reg, audit)
-    if has(E2_SRC):
-        e2 = load(E2_SRC)
-        figures.append(fig_budget_panels(e2, "recall_at_budget", "headline_recall", log=False))
-        figures.append(fig_budget_panels(e2, "precision_at_budget", "precision", log=True))
-        figures.append(fig_ladder(e2))
+    if e2 is not None:
+        figures.append(
+            fig_budget_panels(e2, "recall_at_budget", "headline_recall", log=True, nums=numbers)
+        )
+        figures.append(
+            fig_budget_panels(e2, "precision_at_budget", "precision", log=True, nums=numbers)
+        )
+        figures.append(fig_ladder(e2, numbers))
         for metric in ("recall_at_budget", "precision_at_budget"):
-            fragments[f"e2-{metric}"] = table_e2(reg, e2, metric)
-        if any(e["set"] == "dataset" for e in e2["estimates"]):
-            fragments["e2-dataset"] = table_e2(reg, e2, "recall_at_budget", "dataset")
-        if any(e["set"] == "full" for e in e2["estimates"]):
-            fragments["e2-full"] = table_e2(reg, e2, "recall_at_budget", "full")
-        fragments["readme-headline"] = table_headline(reg, e2)
+            fragments[f"e2-{metric}"] = table_e2(reg, e2, metric, "primary", numbers, e0_small)
+        for set_name in ("dataset", "full"):
+            if any(e["set"] == set_name for e in e2["estimates"]):
+                fragments[f"e2-{set_name}"] = table_e2(
+                    reg, e2, "recall_at_budget", set_name, numbers, e0_small
+                )
+        fragments["readme-headline"] = table_headline(reg, e2, numbers, e0_small)
         for key, builder in (
             ("e2-fixed", table_fixed),
             ("e2-ttd", table_ttd),
             ("e2-breakdown", table_breakdown),
             ("e2-ladder", table_ladder),
         ):
-            fragment = builder(reg, e2)
+            fragment = builder(reg, e2, numbers)
             if fragment:
                 fragments[key] = fragment
-    if has("artifacts/e3/results.json"):
-        e3 = load("artifacts/e3/results.json")
+    if e3 is not None:
         figures.append(fig_transfer(e3))
-        fragments["e3"] = table_e3(reg, e3)
-        fragments["e3-pairs"] = table_e3_pairs(reg, e3)
-    if has("artifacts/e4/results.json"):
-        e4 = load("artifacts/e4/results.json")
+        fragments["e3"] = table_e3(reg, e3, numbers)
+        fragments["e3-pairs"] = table_e3_pairs(reg, e3, numbers)
+    if e4 is not None:
         figures.append(fig_cascades(e4))
-        fragments["e4"] = table_e4(reg, e4)
+        fragments["e4"] = table_e4(reg, e4, numbers)
+    prose_claims(reg, e2, numbers, validation)
     tables = [write_table(k, render_fragment(reg, v)) for k, v in sorted(fragments.items())]
     manifest_out = {
         "figures": figures,

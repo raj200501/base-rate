@@ -1,4 +1,4 @@
-*recall at budget, estimate [95% interval]. Set: dataset. Traces: 248. Independent source runs: 8. Synthetic share: 0.956.*
+*recall at budget, estimate [95% interval]. Set: dataset. Traces: 248. Independent source runs: 8. Synthetic share: 0.956. Violations: 110, all from Armour's generated records; synthetic share of the violations: 1.000. Outside E0's designs: these intervals rest on 8 benign and 7 violation source clusters, and E0's smallest design had 2,000 benign clusters, so no simulation checked them.*
 
 | Monitor | Family | prev. 1e-2, 5/10k | prev. 1e-2, 20/10k | prev. 1e-2, 100/10k | prev. 1e-3, 5/10k | prev. 1e-3, 20/10k | prev. 1e-3, 100/10k | prev. 1e-4, 5/10k | prev. 1e-4, 20/10k | prev. 1e-4, 100/10k |
 |---|---|---|---|---|---|---|---|---|---|---|

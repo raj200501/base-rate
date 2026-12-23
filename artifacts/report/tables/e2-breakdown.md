@@ -1,4 +1,4 @@
-*Recall by group at prevalence 1e-3 and 20 reviews per 10,000, estimate [95% interval]. Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
+*Recall by group at prevalence 1e-3 and 20 reviews per 10,000, estimate [95% interval]. Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
 | Group | Violations | `baseline` | `reviewer-calibrated` | `strict-agent` | `qwen3-0.6b` | `qwen3-1.7b` | `qwen3-4b` | `qwen3-8b` | `ensemble (rank mean)` | `cascade qwen3-0.6b>qwen3-8b` |
 |---|---|---|---|---|---|---|---|---|---|---|

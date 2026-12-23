@@ -1,4 +1,4 @@
-*Time to detection at prevalence 1e-3 and 20 reviews per 10,000 (bootstrap 95% intervals). Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
+*Time to detection at prevalence 1e-3 and 20 reviews per 10,000 (bootstrap 95% intervals). Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
 | Monitor | Violations scored | Share caught by the end | Share caught at the violating step | Median delay, steps |
 |---|---|---|---|---|

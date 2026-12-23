@@ -226,6 +226,23 @@
    "traces": 1155
   }
  },
+ "e2_rule_scores": {
+  "differing": 0,
+  "groups": [
+   [
+    "rule:armour-baseline",
+    "rule:armour-reviewer-calibrated",
+    "rule:armour-strict-agent"
+   ]
+  ],
+  "monitors": [
+   "rule:armour-baseline",
+   "rule:armour-reviewer-calibrated",
+   "rule:armour-strict-agent"
+  ],
+  "set": "primary",
+  "traces": 3418
+ },
  "schema": "baserate-report-numbers/1",
  "sources": {
   "artifacts/citecheck.json": "6815c18e6e0ab659cc70319e1b204a29f10b5d9b83f292ecb583348baff58cfe",
@@ -233,7 +250,60 @@
   "artifacts/corpus/manifest.json": "f8a124a8580eeb401c563e6a35176771fb8619a824a1ed3ea669d706c7c656aa",
   "artifacts/e0/summary.json": "fc17f0ce6410081f7cc6c8c1780cbc03e690ae8ea1ddd087c2c8048949bd13c1",
   "artifacts/e2/results.json": "f925639aaebcf774d91bec2c276da7e01f5f45564dfe77a356a4131bc69caf20",
+  "artifacts/e2/scores.jsonl.gz": "394423f85e629949319b4d994928c1fc9e42e82f4d150c27a650e477c11018fb",
   "artifacts/e3/results.json": "6463340b50396d6e794168d460786cba3a12bb97c7b55d7c7cfc5ad1c26c8483",
   "artifacts/e4/results.json": "9b49f1d0684271f8e8ebbdc1a84baeb2adb585cff099af63242068bfb7c93900"
+ },
+ "violation_mix": {
+  "dataset": {
+   "dataset": 110,
+   "inserted": 0,
+   "natural": 0,
+   "synthetic": 110,
+   "synthetic_share": 1.0,
+   "synthetic_traces": 237,
+   "traces": 248,
+   "violations": 110
+  },
+  "e3": {
+   "dataset": 0,
+   "inserted": 618,
+   "natural": 427,
+   "synthetic": 618,
+   "synthetic_share": 0.5913875598086125,
+   "synthetic_traces": 22102,
+   "traces": 24913,
+   "violations": 1045
+  },
+  "e4_test": {
+   "dataset": 0,
+   "inserted": 310,
+   "natural": 212,
+   "synthetic": 310,
+   "synthetic_share": 0.5938697318007663,
+   "synthetic_traces": 310,
+   "traces": 1710,
+   "violations": 522
+  },
+  "full": {
+   "dataset": 110,
+   "inserted": 618,
+   "natural": 427,
+   "synthetic": 728,
+   "synthetic_share": 0.6303030303030303,
+   "synthetic_traces": 22212,
+   "traces": 25023,
+   "violations": 1155
+  },
+  "primary": {
+   "dataset": 0,
+   "inserted": 618,
+   "natural": 427,
+   "synthetic": 618,
+   "synthetic_share": 0.5913875598086125,
+   "synthetic_traces": 618,
+   "traces": 3418,
+   "violations": 1045
+  }
  }
 }

@@ -3,6 +3,64 @@
 Every changed or withdrawn claim gets a dated entry here: what was claimed,
 where, what changed, and why.
 
+## 2026-12-23 Presentation claims corrected after the finishing audit (DECISIONS.md D41)
+
+- The README heading "Single monitors are no better than random review at realistic
+  budgets" said more than the intervals show: E2 states no directional hypothesis, and the
+  single-monitor upper bounds allow several times the random-review rate. The README and
+  the REPORT now say single monitors were not distinguishable from random review.
+- REPORT section 5.2 said the single monitors "sit at or below the review rate"; many point
+  estimates lie above it. It now says no single monitor's interval lies above the review
+  rate, and that at the largest budget the 1.7B and 4B intervals lie below it.
+- The README called `make review` "an independent adversarial review". The reviewer is a
+  subagent of the build session (a separate context, the same model family), as REPORT
+  section 7 says; the README now says so and claims no independence.
+- The README said "every experiment was preregistered" beside an exploratory simulation; it
+  now says each confirmatory experiment (E0 to E4) was preregistered and anything else is
+  labeled exploratory. It said every certification calculator with a guarantee met its
+  "confidence target", but many of those settings check power; it now says "stated
+  confidence or power target". It gave the number of waived review-run overruns as a typed
+  word; it now names budget_waivers.toml without a count.
+- The README called the curated-versus-natural contrast "the base-rate effect"; prevalence
+  and budget were held fixed, so it contrasts datasets. The README and REPORT section 5.2
+  now say so, say that Armour's violations are synthetic, and say that those intervals rest
+  on fewer source clusters than any E0 design, although the banked estimates carry the
+  E0-supported flag; the REPORT's dataset table caption says the same (review N3).
+- The README heading "Model size did not help at one frozen prompt" was unscoped: on
+  Armour's records the 4B and 8B separated from the 0.6B. The heading and REPORT section
+  5.2 now scope it to the primary set and state the contrast.
+- The README E4 heading ("beat the 8B alone") and the REPORT abstract and section 5.4
+  presented a comparison with the second stage alone as if it were tested; prereg/0005
+  tests H4.1 and non-inferiority (H4.2). All three now call it a descriptive comparison.
+  REPORT section 5.5 said combining weak signals "by rank averaging or by a cascade"
+  recovered many times the recall of either alone; the cascade from the 1.7B to the 8B
+  caught less than the 8B alone, and section 5.5 now says so (review N6 had found the same
+  error in the README heading on 2026-11-11).
+- The README and REPORT said the ensemble's natural-violation interval lies "just above" the
+  random-review rate. Its lower end is close to that rate, and the interval leaves out the
+  ensemble's rank-normalization uncertainty (open issue N15); both documents now say so,
+  and that the E2 cascade's interval leaves out its escalation-threshold uncertainty.
+- The README and REPORT section 5.3 said passing H3.2 pairs kept the recall gap "within the
+  preregistered tenth" and that "many" had missed the budget. H3.2 is a one-sided floor
+  that pairs reviewing too much also pass, and most passing pairs missed the budget by more
+  than a factor of two; both documents now say so.
+- REPORT section 3.1 said one recall interval gives the false-positive-rate interval; that
+  interval is pinned by the budget and does not certify the false-positive rate of an
+  estimated threshold (open issue N1), which section 3.1 now says.
+- Recall and precision captions gave only the set's trace-level synthetic share, far below
+  the synthetic share of the violations that recall is computed on (review N48). The
+  captions of the recall, precision, fixed-threshold, breakdown, ladder,
+  time-to-detection, E3, and E4 tables now give the violations by source and their
+  synthetic share, which tools/report.py computes from the corpus, checks against the
+  banked results, and banks in artifacts/report/numbers.json.
+- The README headline table showed precision, which at an exact budget is recall times
+  prevalence over the review rate, listed three rule configurations that score the primary
+  set identically as three monitors, and had no random-review row. It now has a
+  random-review reference row, one row for the rule configurations, and columns for
+  natural, synthetic inserted, and Armour's curated violations; the headline figure draws
+  random review. Tables that printed positive intervals as 0.000 [0.000, 0.000] now keep two
+  significant figures. No banked value changed.
+
 ## 2026-11-25 README Status condensed; certification validation reported
 
 - README Status described the review-run check in detail (six-hour window, history reads,

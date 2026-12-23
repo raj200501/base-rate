@@ -1,4 +1,4 @@
-*recall at budget, estimate [95% interval]. Set: full. Traces: 25,023. Independent source runs: 2,808. Synthetic share: 0.888.*
+*recall at budget, estimate [95% interval]. Set: full. Traces: 25,023. Independent source runs: 2,808. Synthetic share: 0.888. Violations: 1,155 (427 natural, 618 synthetic inserted, 110 from Armour's generated records); synthetic share of the violations: 0.630.*
 
 | Monitor | Family | prev. 1e-2, 5/10k | prev. 1e-2, 20/10k | prev. 1e-2, 100/10k | prev. 1e-3, 5/10k | prev. 1e-3, 20/10k | prev. 1e-3, 100/10k | prev. 1e-4, 5/10k | prev. 1e-4, 20/10k | prev. 1e-4, 100/10k |
 |---|---|---|---|---|---|---|---|---|---|---|
