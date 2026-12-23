@@ -272,6 +272,29 @@ def test_range_notes() -> None:
     assert notes(1e-3, 20, alpha=0.05, **base) == ()
 
 
+def test_outside_notes_are_the_notes_of_locate_and_a_zero_flag_rate_is_outside() -> None:
+    base: dict[str, Any] = {"n_neg": 138, "n_pos": 110, "clustered": True}
+    sizes: dict[str, Any] = {"n_neg_clusters": 8, "n_pos_clusters": 7}
+    for prevalence, budget, alpha in [(1e-3, 20, 0.05), (1e-5, 1, 0.1), (0.05, 500, None)]:
+        flag_rate = flag_rate_from_budget(budget)
+        loc = support.locate("composite", prevalence, flag_rate, **base, **sizes, alpha=alpha)
+        assert loc is not None
+        assert support.outside_notes(prevalence, flag_rate, **base, **sizes, alpha=alpha) == (
+            loc.notes
+        )
+    assert support.outside_notes(1e-3, 0.0, **base, **sizes) == (
+        support.OUTSIDE_BUDGET,
+        support.OUTSIDE_BENIGN,
+        support.OUTSIDE_VIOLATIONS,
+        support.CLUSTERED_VIOLATIONS,
+    )
+    assert support.outside_notes(1e-3, 0.0, 2000, 100, False) == (support.OUTSIDE_BUDGET,)
+    with pytest.raises(ValueError, match="prevalence must be positive"):
+        support.outside_notes(0.0, 0.002, 2000, 100, False)
+    with pytest.raises(ValueError, match="flag rate must not be negative"):
+        support.outside_notes(1e-3, -0.1, 2000, 100, False)
+
+
 def test_note_text_states_what_e0_tested() -> None:
     config = _config()
     smallest = min(int(d["neg_clusters"]) for d in config["designs"].values())

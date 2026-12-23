@@ -527,3 +527,19 @@ def test_threshold_section_reports_e0_support() -> None:
     assert support.note_text(support.OUTSIDE_BENIGN) in section
     data = json.loads(render_json(c))["decision_threshold"]
     assert support.OUTSIDE_BENIGN in data["e0_unsupported_cells"]
+
+
+def test_a_threshold_that_flags_nothing_still_lists_the_sample_size_notes() -> None:
+    c = build_card(_clustered(), "m", threshold=99.0, reps=50, budgets=[20], prevalences=[1e-3])
+    assert c.threshold is not None and c.threshold.flagged_neg == c.threshold.flagged_pos == 0
+    notes = (
+        support.OUTSIDE_BUDGET,
+        support.OUTSIDE_BENIGN,
+        support.OUTSIDE_VIOLATIONS,
+        support.CLUSTERED_VIOLATIONS,
+    )
+    assert c.threshold.warnings == notes
+    md = render_markdown(c)
+    section = md[md.index("## Decision threshold") : md.index("## Certification gap")]
+    for note in notes:
+        assert support.note_text(note) in section

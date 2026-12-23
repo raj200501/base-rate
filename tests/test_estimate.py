@@ -496,6 +496,37 @@ def test_fixed_threshold_notes_once_and_flags_an_empty_rule() -> None:
     assert support.OUTSIDE_BUDGET in empty.warnings
 
 
+def test_a_threshold_that_flags_nothing_keeps_the_other_e0_notes() -> None:
+    # 138 benign traces in 8 runs and 110 violations in 7 runs, the sizes of the demo data
+    neg_c = np.repeat([f"n{i}" for i in range(8)], [20, 20, 20, 20, 20, 20, 9, 9])
+    pos_c = np.repeat([f"p{i}" for i in range(7)], [20, 20, 20, 20, 10, 10, 10])
+    rng = np.random.default_rng(4)
+    neg, pos = rng.uniform(0.0, 0.6, neg_c.size), rng.uniform(0.4, 1.0, pos_c.size)
+    sizes = (support.OUTSIDE_BENIGN, support.OUTSIDE_VIOLATIONS, support.CLUSTERED_VIOLATIONS)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UnsupportedCellWarning)
+        some = fixed_threshold(neg, pos, 0.5, 1e-3, neg_clusters=neg_c, pos_clusters=pos_c)
+    assert set(sizes) <= set(some.warnings)
+    with pytest.warns(UnsupportedCellWarning) as record:
+        none = fixed_threshold(neg, pos, 99.0, 1e-3, neg_clusters=neg_c, pos_clusters=pos_c)
+    assert none.recall.estimate == none.fpr.estimate == 0.0
+    assert none.warnings == (support.OUTSIDE_BUDGET, *sizes)
+    assert [str(w.message) for w in record] == [
+        support.warning_text(n, "cluster_cp") for n in none.warnings
+    ]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UnsupportedCellWarning)
+        other = fixed_threshold(
+            neg, pos, 99.0, 0.05, alpha=0.1, neg_clusters=neg_c, pos_clusters=pos_c
+        )
+    assert other.warnings == (
+        support.OUTSIDE_PREVALENCE,
+        support.OUTSIDE_BUDGET,
+        support.OUTSIDE_ALPHA,
+        *sizes,
+    )
+
+
 # ------------------------------------------------------------- tail shortcut
 
 
