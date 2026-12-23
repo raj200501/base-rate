@@ -38,6 +38,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/baserate"]
 
+# The offline demo's hash-checked Armour fixtures (MIT; their LICENSE travels with
+# them), so `baserate demo` works from an installed wheel, not only a checkout.
+[tool.hatch.build.targets.wheel.force-include]
+"tests/fixtures/armour" = "baserate/_demo_fixtures/armour"
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

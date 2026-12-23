@@ -903,7 +903,9 @@ def _subparsers() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentP
     p.add_argument("--out", metavar="PATH", help="write the card here instead of printing it")
     subs["card"] = p
 
-    sub.add_parser("demo", help="offline demo on recorded fixtures", add_help=False)
+    sub.add_parser(
+        "demo", help="offline demo on recorded fixtures (shipped with baserate)", add_help=False
+    )
     return parser, subs
 
 
