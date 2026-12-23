@@ -166,6 +166,21 @@ def test_main_module_runs_in_process(monkeypatch: pytest.MonkeyPatch) -> None:
     assert exc.value.code == 0
 
 
+def test_the_sdist_ships_only_the_test_files_a_wheel_build_needs() -> None:
+    # Most tests need the study's artifacts, tools, and demo output, which the source
+    # distribution leaves out, so it ships none of them. It keeps the fixtures the wheel
+    # force-includes, so a wheel still builds from the source distribution.
+    import tomllib
+
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    targets = config["tool"]["hatch"]["build"]["targets"]
+    include = targets["sdist"]["include"]
+    from_tests = [p for p in include if p == "/tests" or p.startswith("/tests/")]
+    assert from_tests == [f"/{source}" for source in targets["wheel"]["force-include"]]
+    assert from_tests == ["/tests/fixtures/armour"]
+    assert {"/src", "/examples", "/LICENSE", "/README.md"} <= set(include)
+
+
 def test_version_and_metadata_agree_across_files() -> None:
     import re
     import tomllib

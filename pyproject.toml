@@ -58,10 +58,19 @@ packages = ["src/baserate"]
 [tool.hatch.build.targets.wheel.force-include]
 "tests/fixtures/armour" = "baserate/_demo_fixtures/armour"
 
-# The source distribution holds the package, its tests and examples, and the files
-# its metadata names; study artifacts and build-session files stay in the repository.
+# The source distribution holds the package, its examples, the files its metadata
+# names, and the demo fixtures the wheel force-includes, so a wheel builds from it.
+# The tests stay in the repository with the study artifacts, tools, and demo output
+# most of them need, as do the build-session files.
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/examples", "/LICENSE", "/README.md", "/CITATION.cff"]
+include = [
+    "/src",
+    "/tests/fixtures/armour",
+    "/examples",
+    "/LICENSE",
+    "/README.md",
+    "/CITATION.cff",
+]
 
 [tool.ruff]
 line-length = 100
