@@ -2,9 +2,10 @@
 
 Both scripts read banked artifacts only. These tests build a small corpus, banked score
 files, preregistration configs, and banked E2 and E4 results in a temporary data root
-(``BASERATE_ROOT``), then check what the scripts compute and bank. The last test checks
-that every exploratory claim registered for the documents renders from the artifacts
-banked in this repository. No model calls.
+(``BASERATE_ROOT``), then check what the scripts compute and bank, and that
+tools/reproduce.py re-runs both and fails on a hand-edited exploratory artifact. The last
+test checks that every exploratory claim registered for the documents renders from the
+artifacts banked in this repository. No model calls.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import importlib
 import importlib.util
 import io
 import json
+import shutil
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -408,6 +410,25 @@ def test_e4_by_source_refuses_a_changed_config(root: Path, monkeypatch: pytest.M
         ex.analyze_e4()
 
 
+def test_e4_by_source_rows_of_one_monitor_share_the_estimate_not_the_seed(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A monitor in two pairs is evaluated alone on the same held-out half, with a seed of
+    each row's own; the caveat says so and puts equal bounds down to discreteness."""
+    ex = _load("explore_e4_by_source", monkeypatch, root)
+    art = ex.analyze_e4()
+    # model:cheap is stage 1 of p1 and p3; model:big is stage 2 of p1 and p2
+    for role, monitor in (("stage1_alone", "model:cheap"), ("stage2_alone", "model:big")):
+        for source in ex.SUBSETS:
+            rows = _rows(art, role=role, monitor=monitor, source=source)
+            assert len(rows) == 2, (role, source)
+            assert len({(r["recall"], r["n_pos"], r["n_neg"]) for r in rows}) == 1
+            assert len({r["seed"] for r in rows}) == 2
+    (caveat,) = [c for c in art["caveats"] if "seed" in c]
+    assert "own seed" in caveat and "point estimate" in caveat
+    assert "discrete" in caveat and "can differ" in caveat
+
+
 def test_held_out_aligns_sources_with_the_split(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -625,6 +646,71 @@ def test_tail_main_writes_the_artifact(
     _check_labels(art)
     assert art["settings"]["resamples"] == 100 and art["provenance"]["seeds"]["bootstrap"] == 3
     assert "tail.json" in capsys.readouterr().out
+
+
+# ------------------------------------------------- make reproduce re-runs both scripts
+
+
+def _scratch(rpd: ModuleType, tmp: Path) -> Path:
+    """A scratch root as make reproduce builds one, after the E2 and E4 re-runs.
+
+    The fixture's E2 results are not run_e2's, so the re-runs are stood in for by copies of
+    the banked E2 and E4 results, which a passing re-run equals in every field the
+    exploratory scripts read.
+    """
+    scratch = rpd.scratch_root(tmp)
+    for exp in ("e2", "e4"):
+        shutil.copytree(rpd.ROOT / "artifacts" / exp, scratch / "artifacts" / exp)
+    return scratch
+
+
+def test_reproduce_reruns_the_exploratory_analyses(
+    root: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    for name in ("explore_e4_by_source", "explore_tail"):
+        assert _load(name, monkeypatch, root).main([]) == 0  # banked at the defaults
+    banked = root / "artifacts" / "exploratory"
+    rpd = _load("reproduce", monkeypatch, root)
+    problems: list[str] = []
+    assert rpd.check_exploratory(problems, _scratch(rpd, tmp_path / "a")) == 2
+    assert problems == []
+    # the scratch root is never the data root, so the banked artifacts are never written
+    with pytest.raises(ValueError, match="scratch"):
+        rpd.check_exploratory(problems, root)
+    # a hand-edited exploratory number does not recompute
+    path = banked / "e4_by_source.json"
+    art = json.loads(path.read_text())
+    edited = next(i for i, r in enumerate(art["rows"]) if r["role"] == "stage1_alone")
+    art["rows"][edited]["ci_high"] += 0.001
+    path.write_text(json.dumps(art, indent=1, sort_keys=True) + "\n")
+    # an exploratory artifact that no script re-runs, and one that is not banked
+    (banked / "extra.json").write_text("{}\n")
+    (banked / "score_tail.json").unlink()
+    problems = []
+    assert rpd.check_exploratory(problems, _scratch(rpd, tmp_path / "b")) == 1
+    assert problems == [
+        "artifacts/exploratory/extra.json: no script in tools/reproduce.py re-runs it",
+        f"e4_by_source: recomputed results differ from the banked ones at .rows[{edited}].ci_high",
+        "artifacts/exploratory/score_tail.json is not banked",
+    ]
+
+
+def test_reproduce_ignores_only_the_provenance_of_an_exploratory_artifact(
+    root: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    assert _load("explore_tail", monkeypatch, root).main([]) == 0
+    assert _load("explore_e4_by_source", monkeypatch, root).main([]) == 0
+    path = root / "artifacts" / "exploratory" / "score_tail.json"
+    art = json.loads(path.read_text())
+    art["provenance"] = {"edited": True}  # where and when it ran: not compared
+    art["scores_sha256"] = "0" * 64  # ignored in the E2 to E4 results only
+    path.write_text(json.dumps(art, indent=1, sort_keys=True) + "\n")
+    rpd = _load("reproduce", monkeypatch, root)
+    problems: list[str] = []
+    assert rpd.check_exploratory(problems, _scratch(rpd, tmp_path / "scratch")) == 2
+    assert problems == [
+        "score_tail: recomputed results differ from the banked ones at .scores_sha256"
+    ]
 
 
 # ------------------------------------------- claims registered for the documents

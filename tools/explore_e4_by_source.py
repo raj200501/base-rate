@@ -91,8 +91,13 @@ CAVEATS = (
     "has a reviewed violation of that source; that is not evidence that recall is zero.",
     "Every pair's cascade is reported on both sources, with no correction for multiple "
     "comparisons, so one interval that excludes the random-review rate is weak evidence.",
-    "Pairs that share a stage-2 monitor share its stage-2-alone rows, because the split "
-    "depends only on the source runs and its seed.",
+    "A monitor that appears in more than one pair is evaluated alone on the same held-out "
+    "half in each, because the split depends only on the source runs and its seed, so those "
+    "rows share the point estimate. Each row draws its bootstrap from its own seed (see "
+    "seeding), so their interval bounds can differ between pairs. Where the bounds are "
+    "equal, the cause is discreteness: the composite method's bounds are Clopper-Pearson "
+    "bounds at quantiles of a resampled recall that takes few distinct values, and different "
+    "seeds often give the same quantiles.",
 )
 SEEDING = (
     "Split: split_by_run with E4's split seed. Cascade: validate_holdout with E4's seed for "
