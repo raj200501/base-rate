@@ -193,6 +193,30 @@ def test_headline_cells_are_claims_or_parameters(built: tuple[Path, ModuleType])
     )
 
 
+def test_differs_on_compares_estimates_not_interval_ends(
+    built: tuple[Path, ModuleType],
+) -> None:
+    """Identical scores give identical estimates; bootstrap interval ends may still differ."""
+    _, rp = built
+
+    def est(m: str, estimate: float, lo: float, hi: float) -> dict[str, object]:
+        return {
+            "monitor": m,
+            "set": "s",
+            "prevalence": 1e-3,
+            "budget": 20,
+            "metric": "recall_at_budget",
+            "estimate": estimate,
+            "ci_low": lo,
+            "ci_high": hi,
+        }
+
+    same = {"estimates": [est("a", 0.5, 0.1, 0.9), est("b", 0.5, 0.2, 0.8)]}
+    assert not rp.differs_on(same, ["a", "b"], "s", 1e-3, 20)
+    other = {"estimates": [est("a", 0.5, 0.1, 0.9), est("b", 0.6, 0.1, 0.9)]}
+    assert rp.differs_on(other, ["a", "b"], "s", 1e-3, 20)
+
+
 def test_headline_table_lists_rule_configurations_whose_scores_differ(
     built: tuple[Path, ModuleType],
 ) -> None:

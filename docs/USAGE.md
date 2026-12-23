@@ -146,7 +146,7 @@ with these columns:
   exactly the budget fixes it up to `prevalence * recall`, so it is a point
   value with no interval of its own, not a certified false-positive rate;
 - **threshold (ties reviewed)**: the score at which the budget is met, printed in full
-  so that `--threshold` given that value names the same rule, and the share of
+  so that `baserate card --threshold=T` given that value names the same rule, and the share of
   trajectories at exactly that score that are reviewed;
 - **frozen-threshold FPR**: the false-positive rate of the fixed rule "flag
   when the score is at least the threshold", with exact bounds over
@@ -223,7 +223,8 @@ the score file's comment lines and synthetic share.
 
 ```
 baserate card SCORES --name NAME [--threshold T] [--note TEXT] \
-    [--format csv|jsonl] [--method composite] [--alpha 0.05] [--json] [--out PATH]
+    [--format csv|jsonl] [--method composite] [--alpha 0.05] [--reps 1000] [--seed 0] \
+    [--json] [--out PATH]
 ```
 
 A monitor report card in Markdown (or JSON with `--json`): every number on it
@@ -237,11 +238,15 @@ false-positive rate set by the budget as a point, as in `eval`.
 
 ### `baserate demo`
 
+```
+baserate demo [--out PATH]
+```
+
 Runs the offline demo on recorded Armour fixtures and prints its output. It
 needs no network and makes no model calls, and it works from an installed
 package as well as from a checkout. The fixtures are synthetic and recorded
 mock-tool traces: the output demonstrates the method and is not a study
-result.
+result. `--out` also writes the output to a file.
 
 ## Reading the card
 

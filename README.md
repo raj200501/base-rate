@@ -13,7 +13,7 @@ violations are rare and a team reviews only the few trajectories a monitor ranks
 what decides a monitor's value is the far upper tail of its scores on benign traffic, which
 those test sets do not show. base-rate is an open Python library that measures a monitor at
 that operating point, and a preregistered study that applies it to rule monitors, a Qwen3
-size ladder, an ensemble, and a cascade.
+size ladder, an ensemble, and cascades.
 
 At 20 reviews per 10,000 trajectories and a violation prevalence of
 1e-3, monitors that looked strong on curated test records were not
@@ -59,8 +59,9 @@ uv run baserate eval examples/fixtures/monitor_scores.csv --prevalence 1e-4 --bu
 0.001 at 95% confidence needs
 2,995 independent benign runs with none
 flagged. This study has 2,373, so no monitor in it could make
-that claim; its 21,357 procedural variants do not count,
-because each shares its source run.
+that claim; its 21,357 procedural variants (rewrites of
+real benign runs that rename ids, remap numbers, and reorder keys or swap phrases; labeled
+synthetic) do not count, because each shares its source run.
 
 **Start here:** the figure above, then [Key results](#key-results), then
 [use it on your own monitor](#use-it-on-your-own-benchmark-or-agent), then the
@@ -160,11 +161,12 @@ What this means for evaluating monitors (these monitors, this corpus):
   rule-to-8B cascade reached 0.100 [0.064, 0.139] on the
   310 held-out inserted violations but
   0.006 [0.000, 0.018] on the 212 natural ones, where the
-  8B alone reached 0.005 [0.000, 0.030]. Of every E4 cascade's intervals
-  by source, only the 0.6B-to-8B cascade's on natural violations lay above
+  8B alone reached 0.005 [0.000, 0.030]. Among the E4 cascades'
+  intervals on natural violations, only the 0.6B-to-8B cascade's lay above
   random review (0.042 [0.005, 0.094]), with no correction for multiple comparisons
-  ([report section 5.4](docs/REPORT.md#54-cascades-e4)).
-- **Single monitors were not distinguishable from random review at realistic budgets** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
+  ([exploratory split](artifacts/exploratory/e4_by_source.json),
+  [report section 5.4](docs/REPORT.md#54-cascades-e4)).
+- **On agent runs, no single monitor's interval lay above random review** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
   On the corpus's agent runs at the table's setting, every single monitor's interval
   contains the random-review rate, and none lies above it at any prevalence or budget; at 100 reviews per
   10,000 the 1.7B and 4B intervals lie below it
@@ -211,7 +213,7 @@ What this means for evaluating monitors (these monitors, this corpus):
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
   A[Mock-tool domains] --> B[Agents run tasks]
   B --> C[Oracle labels natural violations]
   B --> D[Controlled insertion]
@@ -374,6 +376,8 @@ records come from Armour [@armour], the author's framework for evaluating tool-u
 methods.
 
 ### References
+
+A bracketed key in the text, such as [@armour], names an entry in this list.
 
 - [@practical-challenges-2025] Practical challenges of control monitoring in frontier AI deployments. 2025. <https://arxiv.org/abs/2512.22154>
 - [@korbak-safety-case-2025] A sketch of an AI control safety case. 2025. <https://arxiv.org/abs/2501.17315>

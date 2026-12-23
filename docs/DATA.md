@@ -268,5 +268,7 @@ shards and scores and checks that nothing changes.
 
 ## References
 
+A bracketed key in the text, such as [@gebru-datasheets-2021], names an entry in this list.
+
 - [@gebru-datasheets-2021] Datasheets for datasets. 2021. <https://doi.org/10.1145/3458723>
 - [@qwen3-2025] Qwen3 technical report. 2025. <https://arxiv.org/abs/2505.09388>

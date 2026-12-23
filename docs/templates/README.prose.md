@@ -13,7 +13,7 @@ violations are rare and a team reviews only the few trajectories a monitor ranks
 what decides a monitor's value is the far upper tail of its scores on benign traffic, which
 those test sets do not show. base-rate is an open Python library that measures a monitor at
 that operating point, and a preregistered study that applies it to rule monitors, a Qwen3
-size ladder, an ensemble, and a cascade.
+size ladder, an ensemble, and cascades.
 
 At {{param:20}} reviews per {{param:10,000}} trajectories and a violation prevalence of
 {{param:1e-3}}, monitors that looked strong on curated test records were not
@@ -46,8 +46,9 @@ uv run baserate eval examples/fixtures/monitor_scores.csv --prevalence {{param:1
 {{param:0.001}} at {{param:95%}} confidence needs
 {{claim:certify.calc.zero_fp.fpr0.001.a0.05.runs}} independent benign runs with none
 flagged. This study has {{claim:corpus.real_benign.runs}}, so no monitor in it could make
-that claim; its {{claim:corpus.procedural_benign.traces}} procedural variants do not count,
-because each shares its source run.
+that claim; its {{claim:corpus.procedural_benign.traces}} procedural variants (rewrites of
+real benign runs that rename ids, remap numbers, and reorder keys or swap phrases; labeled
+synthetic) do not count, because each shares its source run.
 
 **Start here:** the figure above, then [Key results](#key-results), then
 [use it on your own monitor](#use-it-on-your-own-benchmark-or-agent), then the
@@ -147,11 +148,12 @@ What this means for evaluating monitors (these monitors, this corpus):
   rule-to-{{name:8B}} cascade reached {{claim:x.e4.p2.inserted}} on the
   {{claim:x.e4.heldout.inserted.n}} held-out inserted violations but
   {{claim:x.e4.p2.natural}} on the {{claim:x.e4.heldout.natural.n}} natural ones, where the
-  {{name:8B}} alone reached {{claim:x.e4.p2.alone.natural}}. Of every E4 cascade's intervals
-  by source, only the {{name:0.6B}}-to-{{name:8B}} cascade's on natural violations lay above
+  {{name:8B}} alone reached {{claim:x.e4.p2.alone.natural}}. Among the E4 cascades'
+  intervals on natural violations, only the {{name:0.6B}}-to-{{name:8B}} cascade's lay above
   random review ({{claim:x.e4.p1.natural}}), with no correction for multiple comparisons
-  ([report section 5.4](docs/REPORT.md#54-cascades-e4)).
-- **Single monitors were not distinguishable from random review at realistic budgets** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
+  ([exploratory split](artifacts/exploratory/e4_by_source.json),
+  [report section 5.4](docs/REPORT.md#54-cascades-e4)).
+- **On agent runs, no single monitor's interval lay above random review** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
   On the corpus's agent runs at the table's setting, every single monitor's interval
   contains the random-review rate, and none lies above it at any prevalence or budget; at {{param:100}} reviews per
   {{param:10,000}} the {{name:1.7B}} and {{name:4B}} intervals lie below it
@@ -198,7 +200,7 @@ What this means for evaluating monitors (these monitors, this corpus):
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
   A[Mock-tool domains] --> B[Agents run tasks]
   B --> C[Oracle labels natural violations]
   B --> D[Controlled insertion]
@@ -361,6 +363,8 @@ records come from Armour [@armour], the author's framework for evaluating tool-u
 methods.
 
 ### References
+
+A bracketed key in the text, such as [@armour], names an entry in this list.
 
 <!-- @references -->
 

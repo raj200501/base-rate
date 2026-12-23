@@ -287,6 +287,20 @@ def test_card_with_threshold() -> None:
     assert EM_DASH not in md and EN_DASH not in md
 
 
+def test_card_json_accepts_numpy_thresholds() -> None:
+    """A threshold computed with NumPy (float32, an integer, a 0-d array) still gives JSON."""
+    s = _clustered()
+    want = build_card(s, "m", threshold=0.5, reps=200)
+    for t in (np.float32(0.5), np.int64(1), np.array(0.5)):
+        c = build_card(s, "m", threshold=t, reps=200)  # type: ignore[arg-type]  # NumPy input
+        data = json.loads(render_json(c))
+        assert data["settings"]["threshold"] == float(t)
+        assert type(c.threshold_given) is float
+    assert render_markdown(build_card(s, "m", threshold=np.float32(0.5), reps=200)) == (
+        render_markdown(want)
+    )
+
+
 def test_card_json_matches_card() -> None:
     s = _clustered()
     c = build_card(s, "m", threshold=0.5, reps=200)

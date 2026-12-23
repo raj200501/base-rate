@@ -3,7 +3,7 @@ STATE: ACTIVE
 
 # Status
 
-Updated 2026-12-23 (Raj's finishing loop, D40 to D46). History: docs/LOG.md.
+Updated 2026-12-23 (Raj's finishing loop, D40 to D47). History: docs/LOG.md.
 
 ## Gates
 
@@ -53,9 +53,13 @@ QA (D45) then found a fifth restored withdrawn wording (the gate table's "every 
 registered claim") and smaller issues (N79 to N90), and a QA panel of eight agents (D46)
 found more drift: a by-source E4 result D44 had dropped, a REPORT sentence that was wrong
 for the 8B, and eval thresholds rounded so that the card named another rule (N91 to N112).
-All are fixed or logged with CORRECTIONS.md entries, CITATION.cff's release date is
-2026-12-24 (D43), and main moves to the fixed commit by D30's procedure (D46). The next
-review is due on 2026-12-24 (UTC), under the one-review-a-day cap.
+All are fixed or logged with CORRECTIONS.md entries, and CITATION.cff's release date is
+2026-12-24 (D43). Main moved to b76324f at 13:49:36Z after make ci, claimcheck, and
+freshness passed on a fresh clone, and GitHub CI passed on it (D46). A final read-only
+check of b76324f (D47) found the restored by-source E4 sentence scoped too widely, D44's
+restored key-results lead-in unrecorded, and smaller issues (N113 to N121); all are fixed
+or logged, and main moves to that commit by the same procedure. The next review is due on
+2026-12-24 (UTC), under the one-review-a-day cap.
 
 ## Next three actions
 
@@ -89,8 +93,8 @@ session (no headless children). Development workflows are not logged per call (D
 pre-review QA in D34, and its documentation fork in D35; on 2026-12-23 the finishing audit,
 the four worktree agents, the second pre-review QA, and its two fix agents (D40, D41, D43),
 then the front-page research and first-visitor audit workflow, the figures agent (D44), the
-pre-review QA agent (D45), and the QA panel of eight agents (D46), which Raj's instructions
-of that day cover. `make review-start` audits the
+pre-review QA agent (D45), the QA panel of eight agents (D46), and the final check of six
+agents (D47), which Raj's instructions of that day cover. `make review-start` audits the
 ledger at the share in force (budget.toml records 0.2, D29) as it would stand with the new
 run, and logs the run before the reviewer starts.
 
@@ -107,9 +111,11 @@ overrun on 2026-11-11: DECISIONS.md D26.)
    and whether the terms of the provider behind 22 Armour fixture records (11 of them in the corpus)
    allow redistributing
    those outputs under Armour's MIT license.
-3. **The GitHub repository description types a count by hand** (25,023 trajectories). It
-   matches the manifest today but sits outside claimcheck; drop the count or re-check it at
-   each release.
+3. **The GitHub repository description types a count by hand and has no synthetic label**
+   (review N117). It calls the corpus 25,023 labeled agent trajectories: the count matches
+   the manifest today but sits outside claimcheck, and most trajectories are synthetic. When
+   you edit it, drop the count and label the data, for example "a labeled, mostly synthetic
+   corpus of mock-tool agent trajectories".
 4. **Confirm D26 and D31 on GitHub** (non-blocking, review N23): the two waivers rest on
    approvals recorded in the session's words, and git cannot tell Raj's commits from the
    session's (D13). A GitHub-side action of Raj's that cites D26 and D31 (a comment, a pull
@@ -121,7 +127,7 @@ overrun on 2026-11-11: DECISIONS.md D26.)
 6. **Confirm or overrule DECISIONS.md D28 point 3** (non-blocking): the session's development
    subagents (the 2026-11-04 review-and-skeptic workflows, the pre-review QA, fix forks) are
    treated as development work, not logged per call; counted as judging calls, 2026-11-04
-   would exceed the single-call cap. The 2026-12-23 agents (D40 to D46) are classed the
+   would exceed the single-call cap. The 2026-12-23 agents (D40 to D47) are classed the
    same way (review N25).
 
 7. **Check one reference by hand.** The OpenAI post "How we monitor internal coding

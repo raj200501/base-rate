@@ -213,4 +213,6 @@ shards and scores and checks that nothing changes.
 
 ## References
 
+A bracketed key in the text, such as [@gebru-datasheets-2021], names an entry in this list.
+
 <!-- @references -->

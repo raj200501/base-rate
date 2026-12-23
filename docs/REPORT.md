@@ -20,7 +20,7 @@ preregistered experiments, to 25,023 labeled trajectories from
 mock-tool domains and a few groups of Armour's records (synthetic share
 0.888: procedural variants, inserted violations, and Armour's
 generated records), and to three Armour rule configurations, Qwen3 monitors from
-0.6B to 8B parameters, one ensemble, and one cascade.
+0.6B to 8B parameters, one ensemble, and cascades.
 
 At 20 reviews per 10,000 trajectories and a prevalence of
 1e-3, no single monitor was distinguishable from random review on agent runs; the best
@@ -53,7 +53,7 @@ false-positive rate.
 This report describes base-rate, an open library and a study applying it to a
 purpose-built corpus of agent trajectories in mock-tool domains and to four monitor
 families: rule monitors, a size ladder of small open-weight models with one frozen prompt,
-an ensemble, and a cascade.
+an ensemble, and cascades.
 
 The contributions are:
 
@@ -604,7 +604,7 @@ trajectories the cheap stage already ranked high, so it acts as a two-signal fil
 
 ### 5.5. What the results support
 
-Every preregistered outcome is in the tables above or the files they cite, including the
+Every preregistered outcome is in the tables above or under artifacts/, including the
 null and unsupported ones. Taken together they support three claims about these monitors on this corpus: a
 monitor's value at a realistic review budget is decided by the extreme upper tail of its
 benign scores, which balanced metrics and fixed thresholds do not show; combining two weak

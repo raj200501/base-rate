@@ -781,3 +781,12 @@ not logged per call, and Raj's 2026-12-23 instruction to audit main as a first-t
 would and fix it up covers it; nothing it reports counts as a review. Confirmed findings are
 fixed or logged as N113 onward before the 2026-12-24 (UTC) review. Then the session stops
 its self-paced loop and schedules that review as D45 planned.
+Outcome, added after the fixes: this entry replaces D46 point 1's plan to stop the loop
+after acting on the D46 workflow (N114). Main moved from 4ecba46 to b76324f at
+2026-12-23T13:49:36Z, after make ci, claimcheck, and freshness passed on a fresh clone of
+b76324f, under D46 point 3; GitHub CI then passed on it. The refuters confirmed the finders'
+findings but one. The largest: the README sentence D46 put back was scoped too widely
+(three by-source E4 cascade intervals lay above random review, not one), and D44's restored
+key-results lead-in had no CORRECTIONS.md entry. All are fixed or logged as N113 to N121 or
+as updates to existing ids, with a CORRECTIONS.md entry; N117, the repository description,
+is a setting for Raj. Main moves again by the same procedure to the commit with these fixes.

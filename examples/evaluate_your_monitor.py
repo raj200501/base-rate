@@ -55,7 +55,7 @@ def main() -> None:
     #    false-positive rate with exact bounds over independent benign runs.
     print(
         f"the budget sets the false-positive rate at {row.fpr.estimate:.3g}; the threshold "
-        f"{row.threshold:g}, frozen as a rule, has false-positive rate {row.fpr_frozen} over "
+        f"{row.threshold!r}, frozen as a rule, has false-positive rate {row.fpr_frozen} over "
         f"{row.n_neg_clusters} independent benign runs\n"
     )
 

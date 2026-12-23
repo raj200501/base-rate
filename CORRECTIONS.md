@@ -3,6 +3,36 @@
 Every changed or withdrawn claim gets a dated entry here: what was claimed,
 where, what changed, and why.
 
+## 2026-12-23 Claims corrected after the final check of b76324f (DECISIONS.md D47)
+
+A read-only check of b76324f (D47; review log N113 to N121) found more. No result number
+changed.
+
+- The README sentence that D46 put back said that, of every E4 cascade's intervals by
+  source, only the 0.6B-to-8B cascade's on natural violations lay above random review.
+  Three by-source cascade intervals lay above it: that one, and the inserted-violation
+  intervals of the 0.6B-to-8B and rule-to-8B cascades, both on synthetic violations. The
+  sentence is scoped again to the E4 cascades' intervals on natural violations, as before
+  D44, and the D46 entry below should have called it the one natural-violation result, not
+  the one by-source result (N73).
+- D44 also brought back the README's earlier key-results lead-in, that each result comes
+  from a banked artifact and a preregistration committed before its data existed, which D41
+  had replaced because the list includes exploratory results; the B8 entry and D45 did not
+  list it. D46 scoped it to each confirmatory result (N113).
+- A README heading said single monitors were not distinguishable from random review at
+  realistic budgets, though at 100 reviews per 10,000 the 1.7B and 4B intervals lay below
+  it, as the bullet under it says. It now says that on agent runs no single monitor's
+  interval lay above random review (N118).
+- The README and the REPORT said the study covered one cascade (the REPORT abstract: "one
+  ensemble, and one cascade"), though E4 compared several. They now say cascades (N119).
+- REPORT section 5.5's sentence from D46, that every preregistered outcome is in the tables
+  above or the files they cite, did not hold for E0's cell outcomes, which the report neither
+  tabulates nor cites; it now says the tables above or under artifacts/ (N98).
+- examples/evaluate_your_monitor.py still printed the budget threshold rounded, the defect
+  D46 fixed in eval and the card (N92). docs/USAGE.md now says to pass a printed threshold
+  as `baserate card --threshold=T`, which also reads a negative value in exponent form, and
+  its synopses give the card's --reps and --seed and the demo's --out (N102).
+
 ## 2026-12-23 Claims corrected after the QA panel of 66e2010 (DECISIONS.md D46)
 
 A read-only QA panel (D46; review log N91 to N112) found more wording that had drifted

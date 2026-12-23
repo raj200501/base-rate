@@ -221,4 +221,12 @@ four are fixed the same day with a CORRECTIONS.md entry, and the SHIP review wai
   REPORT sentence from D43 that was wrong for the 8B, and eval thresholds printed rounded,
   so that a card given the printed value named another rule. Main moves to that commit by
   D30's procedure (D46 point 3).
-
+- Main moved from 4ecba46 to b76324f at 2026-12-23T13:49:36Z, after make ci, claimcheck,
+  and freshness passed on a fresh clone of b76324f (D46 point 3); GitHub CI passed on it.
+  The fast ship-check of b76324f was 13/14 (G12) and `make reproduce` passed.
+- A final read-only check of b76324f (D47; six agents: finders for claims, records, code,
+  and a first-time reader of public main from screenshots, and two refuters) found that the
+  restored by-source E4 sentence was scoped too widely (three by-source cascade intervals lay
+  above random review, not one), that D44's restored key-results lead-in had no CORRECTIONS
+  entry, and smaller issues. All are fixed or logged as N113 to N121 or as updates, in the
+  commit that adds this entry; main moves to it by D30's procedure.

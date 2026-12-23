@@ -162,9 +162,9 @@ def fmt_threshold(threshold: float, tie_fraction: float) -> str:
     """A budget threshold and the share of its tie that is reviewed, for display.
 
     The threshold is printed in full (the shortest form that reads back as the same
-    number), so ``--threshold`` given the printed value names the same rule; model scores
-    near 1 often differ only past the fourth significant digit. The tie share gets 3
-    significant digits, so a small share does not print as zero.
+    number), so ``baserate card --threshold=T`` given the printed value names the same
+    rule; model scores near 1 often differ only past the fourth significant digit. The tie
+    share gets 3 significant digits, so a small share does not print as zero.
     """
     return f"{float(threshold)!r} ({float(tie_fraction):.3g})"
 
@@ -916,6 +916,9 @@ def build_card(
         raise ValueError("alpha must be in (0, 1)")
     if not budgets or not prevalences:
         raise ValueError("need at least one budget and one prevalence")
+    # a threshold computed with NumPy (float32, an integer, a 0-d array) becomes a Python
+    # float here, so the JSON card can hold it
+    threshold = None if threshold is None else float(threshold)
     data = summarize(scores, alpha)
     rows = budget_table(scores, prevalences, budgets, method, alpha, reps, seed)
     omitted: list[str] = []

@@ -490,11 +490,15 @@ def find_breakdown(
 
 
 def differs_on(e2: dict[str, Any], group: Sequence[str], set_name: str, pv: float, b: int) -> bool:
-    """Whether the members of a group have different recall estimates on a set."""
+    """Whether the members of a group have different recall estimates on a set.
+
+    Only the estimates count: identically scored members share an estimate, while their
+    bootstrap interval ends can differ through resampling alone.
+    """
     seen = set()
     for m in group:
         e = find_est(e2, m, set_name, pv, b, "recall_at_budget")
-        seen.add(None if e is None else (e["estimate"], e["ci_low"], e["ci_high"]))
+        seen.add(None if e is None else e["estimate"])
     return len(seen) > 1
 
 

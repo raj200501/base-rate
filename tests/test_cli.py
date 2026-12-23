@@ -633,6 +633,8 @@ def test_threshold_printed_by_eval_names_the_rule_whose_fpr_it_prints(
         small=True,
     )
     assert f"- False-positive rate: {want} (" in out
+    # and the card's heading names that same rule, printed in full
+    assert f"## Decision threshold: flag when score >= {printed.group(1)}\n" in out
 
 
 def test_card_markdown(capsys: Capture) -> None:
