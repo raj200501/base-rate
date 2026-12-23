@@ -118,7 +118,7 @@ before its data existed; anything else is labeled exploratory. Intervals are
   A threshold tuned in one domain kept the review load within a factor of two of the budget
   in another for 0.393 of domain pairs (rule)
   and 0.196 (Qwen3 0.6B), against a
-  preregistered 75%. Prevalence transfer held (review-rate ratio
+  preregistered 75%. Prevalence transfer held (for the rule, review-rate ratio
   0.994
   [0.986,
   1.002] from 1e-2 to

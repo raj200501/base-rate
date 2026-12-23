@@ -107,7 +107,7 @@ before its data existed; anything else is labeled exploratory. Intervals are
   A threshold tuned in one domain kept the review load within a factor of two of the budget
   in another for {{claim:e3.H3.1-armour-reviewer-calibrated.share}} of domain pairs (rule)
   and {{claim:e3.H3.1-qwen3-0.6b-q8_0.share}} (Qwen3 {{name:0.6B}}), against a
-  preregistered {{threshold:75%}}. Prevalence transfer held (review-rate ratio
+  preregistered {{threshold:75%}}. Prevalence transfer held (for the rule, review-rate ratio
   {{claim:e3.H3.3-armour-reviewer-calibrated-p0.0001.ratio}}
   [{{claim:e3.H3.3-armour-reviewer-calibrated-p0.0001.ratio.lo}},
   {{claim:e3.H3.3-armour-reviewer-calibrated-p0.0001.ratio.hi}}] from {{param:1e-2}} to
