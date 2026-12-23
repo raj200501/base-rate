@@ -84,8 +84,9 @@ __all__ = [
     "threshold_summary",
 ]
 
-SCHEMA = "baserate-card/1"
-"""Schema id of the JSON card."""
+SCHEMA = "baserate-card/2"
+"""Schema id of the JSON card (2: the false-positive rate a budget sets is a point,
+``{"estimate": ...}``, with no bounds, as in the Markdown table)."""
 
 CARD_BUDGETS: tuple[float, ...] = (5, 20, 100)
 """Review budgets per 10,000 trajectories shown on a card."""
@@ -275,7 +276,11 @@ class BudgetRow:
         tie_fraction: Fraction of the traces exactly at the threshold that are reviewed.
         recall: Recall with its interval.
         precision: Precision with its interval.
-        fpr: False-positive rate with its interval.
+        fpr: The false-positive rate the budget sets. Its estimate is the
+            point the card and the JSON show. Its bounds only carry the
+            recall interval through the budget, so they are not a certified
+            false-positive rate; :attr:`fpr_frozen` is the rate a claim
+            about a deployed threshold can use.
         n_neg: Benign traces.
         n_pos: Violation traces.
         n_neg_clusters: Independent benign clusters.
@@ -315,7 +320,7 @@ class BudgetRow:
             "tie_fraction": self.tie_fraction,
             "recall": interval_dict(self.recall),
             "precision": interval_dict(self.precision),
-            "fpr": interval_dict(self.fpr),
+            "fpr": {"estimate": self.fpr.estimate},
             "fpr_note": FPR_BUDGET_NOTE,
             "fpr_frozen": None if self.fpr_frozen is None else interval_dict(self.fpr_frozen),
             "fpr_frozen_note": FROZEN_FPR_NOTE,

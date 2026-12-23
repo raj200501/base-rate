@@ -157,7 +157,10 @@ with these columns:
 Above the table, `eval` repeats the score file's comment lines and its
 synthetic share (when the file has a `synthetic` column), so a result on
 demonstration or synthetic data says so. `--json` prints the same numbers at
-full precision, with notes on what each false-positive rate means.
+full precision, with notes on what each false-positive rate means. As in the
+table, the false-positive rate set by the budget is a point: each row's `fpr`
+holds only its `estimate` (schema `baserate-eval/2`; version 1 also printed
+bounds for it, which were not a certified false-positive rate).
 
 ### `baserate certify`
 
@@ -225,7 +228,9 @@ is computed from the score file. `--threshold` is the monitor's own decision
 rule (flag when the score is at least `T`); without it the card leaves out the
 decision-threshold section and states the certification gap as a lower bound.
 `--note` adds a line to the card's notes, for example where the data came
-from. `--out` writes the card to a file instead of printing it.
+from. `--out` writes the card to a file instead of printing it. The JSON card
+(schema `baserate-card/2`) holds the same numbers at full precision, with the
+false-positive rate set by the budget as a point, as in `eval`.
 
 ### `baserate demo`
 
@@ -293,9 +298,12 @@ described below, which `eval` and the card only use when you ask for them.
   uncertain, because it is set by the benign tail, so `composite` resamples
   benign clusters to capture that, and combines it with exact
   Clopper-Pearson bounds on the violation clusters. Each of its four tails
-  spends a quarter of `alpha`. Precision and the false-positive rate at an
-  exact budget are functions of recall, so their intervals follow from the
-  recall interval. `--method` selects one of the other methods in
+  spends a quarter of `alpha`. Precision at an exact budget is a function of
+  recall, so its interval follows from the recall interval. The
+  false-positive rate is one too: the budget sets it up to
+  `prevalence * recall`, so `eval` and the card show it as a point, because
+  bounds carried over from recall are not a certified false-positive rate.
+  `--method` selects one of the other methods in
   `baserate.estimate.BUDGET_METHODS`; the docstring of
   `baserate.estimate.atbudget` describes each. `cluster_cp`,
   `cluster_bootstrap`, and `bayesian_bootstrap` also count clusters. The

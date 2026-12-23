@@ -290,7 +290,7 @@ def test_card_json_matches_card() -> None:
     s = _clustered()
     c = build_card(s, "m", threshold=0.5, reps=200)
     data = json.loads(render_json(c))
-    assert data["schema"] == SCHEMA
+    assert data["schema"] == SCHEMA == "baserate-card/2"
     assert data["settings"]["threshold"] == 0.5
     assert data["settings"]["budgets_per_10k"] == list(CARD_BUDGETS)
     assert data["data"]["n_neg_clusters"] == 40
@@ -452,8 +452,9 @@ def test_budget_fpr_is_a_point_set_by_the_budget_beside_the_frozen_threshold_fpr
     assert "not a certified false-positive rate" in md
     assert "flag when score >= threshold" in md
     data = json.loads(render_json(c))["budget_table"][0]
-    assert data["fpr"] == interval_dict(row.fpr)
+    assert data["fpr"] == {"estimate": row.fpr.estimate}  # a point, as in the table
     assert "set by the budget" in data["fpr_note"]
+    assert "shown without an interval" in data["fpr_note"]
     assert data["fpr_frozen"] == interval_dict(row.fpr_frozen)
     assert data["frozen_fp_clusters"] == row.frozen_fp_clusters
 
