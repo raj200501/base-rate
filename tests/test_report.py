@@ -149,6 +149,26 @@ def test_violation_mix_is_banked_for_every_analysis_set(built: tuple[Path, Modul
     assert mix["e4_test"]["natural"] == 212
 
 
+def test_violation_mix_refuses_counts_that_disagree_with_the_results(
+    built: tuple[Path, ModuleType],
+) -> None:
+    """A caption may never describe a different set than the estimates it heads."""
+    root, rp = built
+    nums = json.loads((root / "artifacts" / "report" / "numbers.json").read_text())
+    e2 = json.loads((root / "artifacts" / "e2" / "results.json").read_text())
+    e4 = json.loads((root / "artifacts" / "e4" / "results.json").read_text())
+    sets = {k: dict(v) for k, v in nums["violation_mix"].items() if k != "e4_test"}
+    assert rp.checked_mix(sets, e2, None, e4)["e4_test"]["inserted"] == 310
+    wrong = {k: dict(v) for k, v in sets.items()}
+    wrong["primary"]["violations"] += 1
+    with pytest.raises(SystemExit, match="set primary"):
+        rp.checked_mix(wrong, e2, None, None)
+    for pair in e4["pairs"]:
+        pair["test_composition"]["synthetic_share"] += 0.0001
+    with pytest.raises(SystemExit, match="not a count"):
+        rp.checked_mix(sets, None, None, e4)
+
+
 def test_captions_give_the_violations_and_their_synthetic_share(
     built: tuple[Path, ModuleType],
 ) -> None:
