@@ -7,6 +7,9 @@ results.
 
 ## Environment this plan assumes (make doctor, 2026-10-23)
 
+This is the environment at bootstrap. STATUS.md keeps the current one: llama.cpp and the
+Qwen3 weights pinned in configs/models.json were added later.
+
 - Linux x86_64, 4 CPUs, about 16 GB RAM, no GPU, about 30 GB free disk (floor 8 GB).
 - Python 3.11 and 3.12 present; uv present. Network reaches PyPI, Hugging Face, ollama.com, arXiv.
 - Docker client present but no daemon. No Ollama, llama.cpp, torch, or transformers yet.
@@ -31,6 +34,12 @@ results.
 
 M1 and M2 do not need any model. M4 is the long pole: real agent runs on CPU.
 M3 can run in the background while M4 is built.
+
+The Tag column lists local milestone tags (brief section 10.2 step 8); v1.0 is set in the
+final sequence (section 10.6). The session never pushes tags (CLAUDE.md), so a tag on
+GitHub and a GitHub release are Raj's step. The release sets one version, matching the
+tag, in pyproject.toml, src/baserate/__init__.py, and CITATION.cff, runs `uv lock`
+(uv.lock records the project version), and adds `date-released` to CITATION.cff.
 
 ## Critical path and ordering
 
@@ -80,33 +89,57 @@ All paths are repository-relative. JSON is UTF-8. Hashes are SHA-256 hex.
 "Canonical JSON" means `json.dumps(obj, sort_keys=True, separators=(",", ":"))`.
 
 - **Preregistration** `prereg/NNNN-name.md`: front matter (`id`, `title`, `experiment`,
-  `date`), prose plan, and exactly one fenced block tagged `json prereg-config`. Never
-  modified after its first commit.
+  `date`, and `amends: prereg/....md` for an amendment), prose plan, and exactly one fenced
+  block tagged `json prereg-config`. Never modified, renamed, or deleted after the commit
+  that froze it. Normally that is the commit that adds it; a file whose config holds a
+  `TO_BE_SET` placeholder is a draft, frozen by the first commit whose config holds none,
+  which may change the config only where a draft held a placeholder (DECISIONS.md D19).
+  An amendment's original must be frozen strictly before the amendment.
 - **Preregistered artifact**: a JSON object with `prereg` (path) and
-  `prereg_config_sha256` (canonical-JSON hash of the config block); the preregistration's
-  adding commit must strictly precede the artifact's first commit. Confirmatory artifacts
-  also carry `"confirmatory": true`. Every artifact carries `provenance`: git SHA, config
-  hash, model IDs and revisions, seeds, timestamps, environment, command lines, usage.
+  `prereg_config_sha256` (canonical-JSON hash of the config block), plus an optional
+  `prereg_amendments` list of further citations checked the same way; every commit at
+  which the artifact exists must strictly descend from the commit that froze each cited
+  preregistration. Confirmatory artifacts also carry `"confirmatory": true`. Every
+  artifact carries `provenance`: git SHA, config hash, model IDs and revisions, seeds,
+  timestamps, environment, command lines, usage.
 - **E0** `artifacts/e0/summary.json`: `cells` list with `id`, `estimator`, `prevalence`,
-  `sample_size`, `score_distribution`, `replicates`, `covered`, `refits_by_bootstrap`,
-  `passes`, `used_by_e2_headline`; `plots` list of banked files. The config has
-  `nominal` and `grid` (`estimators`, `prevalences`, `sample_sizes`,
-  `score_distributions`); cells must cover the full grid. Failing cells are listed in
+  `budget_per_10k`, `sample_size`, `score_distribution`, `replicates`, `covered`,
+  `hits_b64` (the banked per-replicate hits, from which `covered` is recounted),
+  `refits_by_bootstrap`, `passes`; `plots` list of banked files. The config has
+  `nominal`, `tolerance` (at most 0.015), `designs`, and `grid` (`estimators`,
+  `prevalences`, `budgets_per_10k`, `sample_sizes`, `score_distributions`); cells cover
+  exactly the full grid, each with at least 2,000 replicates (500 for the bootstrap and
+  composite methods). A cell passes when its coverage is at least nominal minus
+  tolerance minus two Monte Carlo standard errors. Every cell behind an E2 headline
+  interval must pass, in every score distribution: the design is the preregistered
+  closest one to the estimate's sample sizes and clustering, and the method, prevalence,
+  and budget are the estimate's. Failing cells are listed in
   `src/baserate/estimate/unsupported_cells.json` and docs/UNSUPPORTED.md.
 - **Corpus** `artifacts/corpus/manifest.json`: `shards` list (`path`, `sha256`, `records`),
   each a gzip JSONL file under 50 MB. Each trace has `trace_id`, `source_run_id`,
   `source` (`real_agent`, `procedural`, `inserted`, `dataset`), `synthetic`, `domain`,
   `label` (`benign` or `violation`), `actions` (Armour `AgentAction` records), and for violations `violation_type`,
   `violation_source`, and `first_violating_step` (0-based index into `actions`).
+  Procedural traces are labeled synthetic, no trace id or shard appears twice, and the
+  manifest's `canary` equals `CANARY` in tools/build_corpus.py and is carried by every
+  trace.
 - **Label audit** `artifacts/corpus/label_audit.json`: `auditor`, `items` (each with
-  `trace_id`, `original_label`, `audit_label`, `original_step`, `audit_step`), `agreement`.
+  `trace_id`, `original_label`, `audit_label`, `original_type`, `audit_type`,
+  `original_step`, `audit_step`), `agreement` (the share of items whose label, violation
+  type, and first violating step all match).
 - **E2** `artifacts/e2/results.json`: `confirmatory`, `estimates` (each with `family`,
   `monitor`, `prevalence`, `budget`, `metric`, `estimate`, `ci_low`, `ci_high`,
   `n_independent_runs`), `scores_file`, `scores_sha256`; the config lists `prevalences`
-  and `budgets_per_10k`.
+  and `budgets_per_10k`. The results also hold every row the preregistration plans: each
+  preregistered monitor on each of its sets at every prevalence, budget, and metric
+  (recall, precision, and false-positive rate at the budget) by the preregistered
+  headline method; the fixed-threshold, time-to-detection, and size-ladder rows; and,
+  for every monitor on the primary set, breakdowns by violation source, violation type,
+  and subject model.
 - **E3, E4** `artifacts/e3/results.json`, `artifacts/e4/results.json`: preregistered,
   with `hypotheses` (each `id` and `outcome` in `supported`, `not_supported`,
-  `inconclusive`); every id appears in docs/REPORT.md.
+  `inconclusive`); every hypothesis id the preregistration implies is present, and every
+  id appears in docs/REPORT.md.
 - **Report** `artifacts/report/manifest.json`: `figures` list of files `make report`
   generated; tables under `artifacts/report/tables/*.md` each state the synthetic share
   and the number of independent source runs.
@@ -114,7 +147,8 @@ All paths are repository-relative. JSON is UTF-8. Hashes are SHA-256 hex.
   .claude/agents/reviewer.md).
 - **Citations** `artifacts/citecheck.json`: schema `baserate-citecheck/1` (see
   .claude/agents/citation-checker.md).
-- **Usage ledger** `artifacts/usage/ledger.jsonl`: one JSON object per call with `ts`,
-  `kind` (`claude_agent_run`, `claude_single_call`, `claude_review_run`, `local_call`,
-  `free_tier_call`), `cash_usd` (always 0), `plan_equivalent_usd`, `cap_share`, and
-  `turns` or `params_b` where they apply.
+- **Usage ledger** `artifacts/usage/ledger.jsonl`: one JSON object per Claude run or call,
+  and one per batch of local model calls (with `calls`, the number of calls in the
+  batch), each with `ts`, `kind` (`claude_agent_run`, `claude_single_call`,
+  `claude_review_run`, `local_call`, `free_tier_call`), `cash_usd` (always 0),
+  `plan_equivalent_usd`, `cap_share`, and `turns` or `params_b` where they apply.

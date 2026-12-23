@@ -2,6 +2,14 @@
 private/
 runs/
 
+# Drafts for Raj to review and send (brief section 9 rule 8). The repository is
+# public, so drafts stay local and are never committed; only the folder is tracked.
+outbound/*
+!outbound/.gitkeep
+
+# Per-machine Claude Code settings (local permissions; never shared)
+.claude/settings.local.json
+
 # Secrets and local environment
 .env
 .env*
