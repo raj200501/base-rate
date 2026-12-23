@@ -132,7 +132,12 @@ def test_evaluate_rejects_invalid_settings(
 
 @pytest.mark.parametrize(
     ("prevalence", "budget", "name"),
-    [("0.001", 20, "prevalence"), (1e-3, None, "budget"), (1e-3, ["20"], "budget")],
+    [
+        ("0.001", 20, "prevalence"),
+        (np.array("0.001"), 20, "prevalence"),
+        (1e-3, None, "budget"),
+        (1e-3, ["20"], "budget"),
+    ],
 )
 def test_evaluate_rejects_settings_that_are_not_numbers(
     prevalence: object, budget: object, name: str
