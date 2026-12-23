@@ -1,4 +1,4 @@
-goal_turn: 15
+goal_turn: 16
 STATE: ACTIVE
 
 # Status
@@ -41,7 +41,12 @@ that rank well overall still match random review at a small budget. Open audit f
 logged as N60 to N67. A second pre-review QA found no blocking issue; its findings are fixed
 or logged as N68 to N76 (D43), `make reproduce` now also re-runs the exploratory analyses
 (PASS 6 checks), and the release version 1.0.0 is set before the review (D43). G12 needs a
-review of this work (today's review allowance is open).
+review of this work (today's review allowance is open). Raj then asked to finish on main
+for first-time readers (D44): the README now leads with the curated-versus-agent contrast,
+a hero figure of it, an exploratory AUROC figure, a reshaped headline table, a gate table, a
+section on how the project was built, and a roadmap. The fast ship-check is 13/14 (G12);
+`make review-start` logged the day's one review run, and the reviewer reviews this commit
+(brief 10.6).
 
 ## Next three actions
 
