@@ -715,3 +715,19 @@ polish (B8, B9): it had restored withdrawn wording and dropped a negative E4 res
 fixed the same day (CORRECTIONS.md); the SHIP review moves to the next UTC day under the
 one-review-a-day cap, and main is fast-forwarded meanwhile by the procedure of D30, as in
 D39.
+
+
+## D45 (2026-12-23) A pre-review QA before the next review
+
+Recorded and committed before acting. The review of 69dad62 blocked, and G12 passes only on
+a SHIP review that raises no new non-blocking id: logging a new id changes
+docs/REVIEW_LOG.md, which a reviewed commit may not differ in (brief 10.1 step 8). Before the
+2026-12-24 (UTC) review, one read-only QA agent checks 4ecba46 for anything a reviewer would
+raise, as the pre-review QA of D34 did. It is a general-purpose subagent given the
+reviewer's criteria, not a `make review`; like the other development agents it is not
+logged per call (D28 point 3), and Raj's 2026-12-23 instruction to audit main as a
+first-time visitor would and fix it up covers it. Its findings are fixed or logged as new
+ids before the review, and nothing it reports counts as a review. After the QA the session
+stops its self-paced loop and schedules one message to itself for shortly after 00:00 UTC
+on 2026-12-24, which runs that day's single review and, on SHIP with no new ids, the brief
+10.6 final sequence (full ship-check, the local v1.0 tag, and main by the procedure of D30).
