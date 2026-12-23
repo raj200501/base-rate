@@ -32,6 +32,14 @@ where, what changed, and why.
   separate context and not independent of the build session.
 - Figures 2 to 5 now name their analysis set and its synthetic share, as the REPORT says
   synthetic data are labeled wherever they appear.
+- The --json output of `baserate eval` and `baserate card` still gave bounds for the
+  false-positive rate at a budget, beside a note saying it has none (review N68). Each row's
+  `fpr` is now a point estimate, and the schema ids are now `baserate-eval/2` and
+  `baserate-card/2`.
+- artifacts/exploratory/e4_by_source.json said that pairs sharing a stage-2 monitor share its
+  rows because the split depends only on the source runs and its seed; each row draws its
+  bootstrap from its own seed, and equal bounds come from the discreteness of the composite
+  method's quantiles. The caveat now says so; no number changed.
 - Withdrawn with the finishing work, recorded here: the package description's promise of a
   time-to-catch metric the package does not provide; fixed.py's statement that no method
   reports a false-positive rate tighter than the runs support (two of its methods can);

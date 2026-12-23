@@ -8,7 +8,8 @@ authors:
     alias: raj200501
 repository-code: "https://github.com/raj200501/base-rate"
 license: MIT
-version: 0.0.1
+version: 1.0.0
+date-released: 2026-12-23
 keywords:
   - AI safety
   - agent monitoring

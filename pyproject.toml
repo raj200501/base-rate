@@ -1,6 +1,6 @@
 [project]
 name = "baserate"
-version = "0.0.1"
+version = "1.0.0"
 description = "Prevalence-aware evaluation of AI agent monitors: recall and precision at a fixed human-review budget with cluster-aware intervals, certification sample sizes, and cost-recall cascades."
 readme = "README.md"
 license = "MIT"

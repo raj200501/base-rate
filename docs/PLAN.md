@@ -37,9 +37,11 @@ M3 can run in the background while M4 is built.
 
 The Tag column lists local milestone tags (brief section 10.2 step 8); v1.0 is set in the
 final sequence (section 10.6). The session never pushes tags (CLAUDE.md), so a tag on
-GitHub and a GitHub release are Raj's step. The release sets one version, matching the
-tag, in pyproject.toml, src/baserate/__init__.py, and CITATION.cff, runs `uv lock`
-(uv.lock records the project version), and adds `date-released` to CITATION.cff.
+GitHub and a GitHub release are Raj's step. The release version (1.0.0), matching the
+tag, is set in pyproject.toml, src/baserate/__init__.py, CITATION.cff (with
+`date-released`), and uv.lock in a commit before `make review-start`, because brief 10.6
+allows no commit after the full ship-check and the tag must sit on the commit that passed it
+(DECISIONS.md D43).
 
 ## Critical path and ordering
 

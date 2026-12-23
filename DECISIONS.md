@@ -683,4 +683,14 @@ Recorded with the merge of the four worktrees (D41), before the next review.
    design. Every banked E2 call is on the grid, so no result depends on the extension.
 5. `make reproduce` also re-runs the two exploratory analyses and compares their output with
    the banked files, so a hand-edited exploratory number fails it (second pre-review QA).
+6. Choices made by the two fix agents of the second QA, recorded with their merge: the JSON
+   schema ids of `baserate eval` and `baserate card` became /2 because fields were removed
+   from `fpr` (the Python BudgetRow.fpr keeps its interval, documented as not a certified
+   rate; the banked E2 intervals are unaffected); a new public function
+   `support.outside_notes` gives the outside-range notes alone, so a threshold that flags
+   nothing keeps them; the source distribution ships no tests except the Armour fixtures
+   the wheel's demo needs; and the E4 split's caveat was reworded rather than re-seeding
+   stage-alone rows by monitor and subset, because re-seeding would change cited values and
+   could not give one estimand one row while keeping E4's per-pair seeds. A full
+   `make reproduce` pass now prints REPRODUCE: PASS 6 checks.
 

@@ -70,7 +70,7 @@ review-start: ## Check the daily review cap, log the reviewer-subagent run, then
 report: ## Build figures, tables, numbers, and documents from banked artifacts
 	env -u BASERATE_ROOT BASERATE_NO_MODEL_CALLS=1 uv run --frozen --offline python tools/report.py
 
-reproduce: ## Re-run E2 to E4 from banked scores and rebuild the report; nothing may change
+reproduce: ## Re-run E2 to E4 and the exploratory analyses from banked scores and rebuild the report; nothing may change
 	env -u BASERATE_ROOT BASERATE_NO_MODEL_CALLS=1 uv run --frozen --offline python tools/reproduce.py
 
 ship-check: ## Gates G1 to G14 on a fresh clone (full run; the only one that counts)

@@ -38,14 +38,16 @@ shorter README with a random-review reference row and natural, inserted, and cur
 columns, and exploratory analyses. The exploratory split shows the E4 cascade's gain came
 almost entirely from synthetic violations, and the score-tail analysis shows why monitors
 that rank well overall still match random review at a small budget. Open audit findings are
-logged as N60 to N67. G12 needs a review of this work (today's review allowance is open).
+logged as N60 to N67. A second pre-review QA found no blocking issue; its findings are fixed
+or logged as N68 to N76 (D43), `make reproduce` now also re-runs the exploratory analyses
+(PASS 6 checks), and the release version 1.0.0 is set before the review (D43). G12 needs a
+review of this work (today's review allowance is open).
 
 ## Next three actions
 
-1. Run a short QA of the merged work, then `make review-start` and the reviewer on that
-   commit. On SHIP with no new non-blocking ids: commit only artifacts/review/, run the full
-   make ship-check, and on PASS 14/14 set the release version (N65), tag v1.0 locally, and
-   fast-forward main (D30, D39).
+1. `make review-start` and the reviewer on the release commit. On SHIP with no new
+   non-blocking ids: commit only artifacts/review/, run the full make ship-check, and on PASS
+   14/14 tag v1.0 locally and fast-forward main (D30, D39, D43).
 2. If the review raises new ids or blocks, log and fix them and review the next UTC day.
 3. Work the open non-blocking issues (docs/REVIEW_LOG.md), then the Stretch Ladder.
 

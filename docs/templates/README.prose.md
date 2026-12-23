@@ -209,7 +209,8 @@ format, the output, and the [Python interface](docs/USAGE.md#from-python);
 make reproduce
 ```
 
-re-runs the E2 to E4 analyses from banked scores and rebuilds every figure, table, and
+re-runs the E2 to E4 analyses and the two exploratory analyses from banked scores and
+rebuilds every figure, table, and
 number here and in the report, with no model calls; it fails if anything differs.
 `make ship-check` runs the definition-of-done gates on a fresh clone.
 
