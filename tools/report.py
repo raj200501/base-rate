@@ -823,8 +823,8 @@ def table_headline(
     rows = [["Random review (reference)", rate, rate, rate, rate]]
     for fam, m, group in display_rows(e2, nums):
         label = (
-            f"{rule_group_name(group)}, all {count_word(len(group))} configurations (identical "
-            f"on the primary set; {name(m)} shown)"
+            f"{rule_group_name(group)} ({count_word(len(group))} configurations, identical "
+            f"here; {name(m)} shown)"
             if len(group) > 1
             else display(m)
         )
@@ -839,14 +839,14 @@ def table_headline(
     cap += f" Benign trajectories: {benign}."
     outside = e0_outside_tags(reg, e2, "dataset", e0_small)
     if outside and ((nums or {}).get("violation_mix") or {}).get("dataset"):
-        neg, pos, smallest = outside
+        neg, pos, _ = outside
         records = reg.tag(
             "mix.dataset.violations", NUMBERS, "violation_mix.dataset.violations", "{:,d}"
         )
         cap += (
-            f" The last column scores Armour's {records} generated violation records against "
-            f"Armour's own benign records, from {neg} benign and {pos} violation source "
-            f"clusters; E0's smallest design had {smallest} benign clusters."
+            f" Last column: Armour's {records} generated violation records against Armour's "
+            f"own benign records, from {neg} benign and {pos} violation source clusters, fewer "
+            "than any E0 design."
         )
     title = (
         f"Recall at prevalence {p(fmt_prev(pv))} and {p(b)} reviews per {p('10,000')}, "
