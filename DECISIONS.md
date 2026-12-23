@@ -708,3 +708,10 @@ reaches main carries the polish, a SHIP review, and the 14/14 ship-check togethe
 after the release would leave main with a commit G12 does not cover. Commits stay authored
 as Raj Kashikar with his GitHub noreply email (D13), which links them to his account; the
 14 early commits authored before D13 are not rewritten (no force-push).
+Timing, added after the review of 69dad62 (N76): this entry was written in the session's
+working tree before the figures agent started, but first committed in 525c22a, after that
+agent's commit f1aa9a2, so git history cannot show the order. The same review blocked the
+polish (B8, B9): it had restored withdrawn wording and dropped a negative E4 result, both
+fixed the same day (CORRECTIONS.md); the SHIP review moves to the next UTC day under the
+one-review-a-day cap, and main is fast-forwarded meanwhile by the procedure of D30, as in
+D39.

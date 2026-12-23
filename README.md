@@ -1,7 +1,8 @@
 # base-rate
 
-**Measure an AI agent monitor where it matters in deployment: at a fixed human-review budget
-and a rare violation rate, with intervals that count independent runs.**
+**Measure what an AI agent monitor catches where it matters in deployment: recall and
+precision at a fixed human-review budget and a rare violation rate, with intervals that
+count independent runs.**
 
 [![CI](https://github.com/raj200501/base-rate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/raj200501/base-rate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -24,7 +25,7 @@ rank-mean ensemble of a rule monitor and the 8B model, caught
 
 ![Same monitors, two test sets: recall at 20 reviews per 10,000 and prevalence 1e-3 on Armour's curated records and on the corpus's agent runs, with 95% intervals; the dashed line marks random review](artifacts/report/figures/curated_vs_agent.svg)
 
-*Recall at prevalence 1e-3 and 20 reviews per 10,000, estimate [95% interval]. Agent runs, primary set. Traces: 3,418 (2,373 benign; 427 natural and 618 synthetic inserted violations). Independent source runs: 2,800. Synthetic share: 0.181. Curated records: 8 benign and 7 violation source clusters, fewer than any E0 design.*
+*Recall at prevalence 1e-3 and 20 reviews per 10,000, estimate [95% interval]. Agent runs, primary set. Traces: 3,418 (2,373 benign; 427 natural and 618 synthetic inserted violations). Independent source runs: 2,800. Synthetic share: 0.181 of all traces, 0.591 of the violations. Curated records: Armour's generated violations and its own benign records, from 8 benign and 7 violation source clusters, fewer than any E0 design.*
 
 | Monitor | Curated records (own benign set) | Agent runs: all violations | Natural | Synthetic inserted |
 |---|---|---|---|---|
@@ -37,7 +38,7 @@ rank-mean ensemble of a rule monitor and the 8B model, caught
 | Ensemble: rank mean of rules and 8B | not run | 0.069 [0.042, 0.102] | 0.014 [0.003, 0.046] | 0.107 [0.064, 0.154] |
 | Cascade: 0.6B screens, top 5% to 8B | not run | 0.025 [0.009, 0.041] | 0.014 [0.001, 0.039] | 0.032 [0.011, 0.054] |
 
-*‡ The reviewer-calibrated configuration, which the ensemble uses; the three configurations score the curated records differently.*
+*‡ The reviewer-calibrated configuration, which the ensemble uses; the three configurations score the curated records differently. On the primary set they score every trajectory the same, and their interval ends differ only through bootstrap resampling.*
 
 The agents are small local models in mock-tool domains, and the inserted violations are
 synthetic, so these numbers describe this corpus; the methods and tools are what transfer.
@@ -97,9 +98,9 @@ What this means for evaluating monitors (these monitors, this corpus):
 1. The far upper tail of the benign scores decides a monitor's value at a budget; balanced
    metrics, curated test sets, and fixed thresholds do not show it.
 2. A monitor that ranks well overall can still be worth only random review when many
-   benign runs tie at its top score.
-3. Combining weak monitors helped, mostly on synthetic violations; report natural ones
-   apart.
+   benign runs tie or nearly tie at its top score.
+3. Some combinations of weak monitors helped, mostly on synthetic violations, and others
+   did not; report natural violations apart.
 4. Count independent runs, not trajectories, when certifying a false-positive rate.
 
 - **Curated records overstated what the monitors catch in agent traffic** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
@@ -112,8 +113,9 @@ What this means for evaluating monitors (these monitors, this corpus):
   prevalences: Armour's violations are synthetic, explicit actions from a few scripts,
   scored against Armour's own benign records, from only
   8 benign and 7
-  violation clusters, a design E0 never simulated.
-- **Why: at a small budget the top of the score distribution is a tie** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md), [exploratory analysis](artifacts/exploratory/score_tail.json)).
+  violation clusters, a design E0 never simulated. On those records the 4B and
+  8B separated from the 0.6B; on the agent runs they did not.
+- **Why: at a small budget, a tie or near-tie at the top of the scores picks what gets reviewed** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md), [exploratory analysis](artifacts/exploratory/score_tail.json)).
   At its own threshold the rule caught 0.143 [0.122, 0.165] of all
   violations (natural and synthetic inserted pooled) but flagged
   0.067 [0.058, 0.078] of benign runs; held to the budget, it reviews
@@ -126,27 +128,35 @@ What this means for evaluating monitors (these monitors, this corpus):
   (398 of them synthetic inserted) scored at least
   0.999, while the budget reviews about 4.7 benign runs' worth,
   so scores that first differ at decimal place 8 chose
-  the reviewed slice.
+  the reviewed slice (the analysis shows where the slice falls, not whether those
+  differences carry signal).
 
   ![Exploratory: trace-level AUROC against recall at 20 reviews per 10,000 for each monitor, with 95% intervals; ranking well overall did not mean catching violations at the budget](artifacts/report/figures/auroc_vs_budget.svg)
 
-- **Combining two weak monitors beat random review, mostly on synthetic violations** ([E2 results](artifacts/e2/results.json), [E4 results](artifacts/e4/results.json), [prereg/0003](prereg/0003-e2-main-study.md), [prereg/0005](prereg/0005-e4-cascades.md), [exploratory split](artifacts/exploratory/e4_by_source.json)).
+- **Some combinations of two monitors beat random review, mostly on synthetic violations; others did not** ([E2 results](artifacts/e2/results.json), [E4 results](artifacts/e4/results.json), [prereg/0003](prereg/0003-e2-main-study.md), [prereg/0005](prereg/0005-e4-cascades.md), [exploratory split](artifacts/exploratory/e4_by_source.json)).
   The rank-mean ensemble's interval lies above the random-review rate overall; on natural
   violations its lower end is close to it, and the 0.6B-to-8B cascade's
   natural interval contains it. On held-out runs (E4), a rule filter in front of the
   8B reached recall 0.062 [0.041,
   0.085] at 1.723 seconds per trajectory, against
   0.004 [0.000, 0.021] for the
-  8B alone; split by source afterwards (exploratory, same split, rules, estimator,
-  and intervals), it reached 0.100 [0.064, 0.139] on the
+  8B alone. The cascade from the 1.7B to the 8B reached
+  0.002 [0.000, 0.006], below the
+  8B alone, and its interval and that of the 0.6B-to-4B cascade
+  (0.017 [0.000, 0.036]) contain
+  the random-review rate. The preregistered tests were narrower: training estimates held on
+  the test half (H4.1), and non-inferiority with a 0.05 margin (H4.2) held for
+  every pair, which says little when the second stage alone catches almost nothing. These
+  recalls pool natural and synthetic inserted violations; split by source afterwards
+  (exploratory, not preregistered; same split, rules, estimator, and intervals), the
+  rule-to-8B cascade reached 0.100 [0.064, 0.139] on the
   310 held-out inserted violations but
   0.006 [0.000, 0.018] on the 212 natural ones, where the
-  8B alone reached 0.005 [0.000, 0.030]. The preregistered E4 tests
-  (H4.1, H4.2) held for every pair; these comparisons with the second stage alone are
-  descriptive ([report section 5.4](docs/REPORT.md#54-cascades-e4)).
+  8B alone reached 0.005 [0.000, 0.030]
+  ([report section 5.4](docs/REPORT.md#54-cascades-e4)).
 - **Single monitors were not distinguishable from random review at realistic budgets** ([E2 results](artifacts/e2/results.json), [prereg/0003](prereg/0003-e2-main-study.md)).
-  On the corpus's agent runs every single monitor's interval contains the random-review
-  rate, and none lies above it at any prevalence or budget; at 100 reviews per
+  On the corpus's agent runs at the table's setting, every single monitor's interval
+  contains the random-review rate, and none lies above it at any prevalence or budget; at 100 reviews per
   10,000 the 1.7B and 4B intervals lie below it
   (0.000 [0.000, 0.004] and
   0.002 [0.000, 0.009], against 0.01). Model size
@@ -169,12 +179,12 @@ What this means for evaluating monitors (these monitors, this corpus):
   precision 0.316 [0.110, 0.485] at prevalence
   1e-2 and 0.003 [0.002, 0.005] at
   1e-4, where almost every reviewed trajectory was benign.
-- **The methods and the labels were checked first** ([E0 summary](artifacts/e0/summary.json), [label audit](artifacts/corpus/label_audit.json), [prereg/0001](prereg/0001-e0-statistical-engine.md), [prereg/0002](prereg/0002-e1-corpus.md)).
+- **The budget-recall and fixed-threshold intervals were checked by simulation, and a sample of labels by a blind audit** ([E0 summary](artifacts/e0/summary.json), [label audit](artifacts/corpus/label_audit.json), [prereg/0001](prereg/0001-e0-statistical-engine.md), [prereg/0002](prereg/0002-e1-corpus.md)).
   A preregistered simulation checked the budget-recall and fixed-threshold interval methods
   against exact truth; cells where they undercover are listed in
   [docs/UNSUPPORTED.md](docs/UNSUPPORTED.md) and marked in E2, and other intervals were not
   checked. An exploratory simulation of the `baserate certify` calculators met the stated
-  confidence target in 61 of
+  confidence or power target in 61 of
   61 settings with a guarantee and
   6 of 11 others,
   all misses being two-look designs. A blind audit of 200 labels by Claude
@@ -275,7 +285,9 @@ in [CORRECTIONS.md](CORRECTIONS.md).
 - **The benign tail limits low-budget claims.** Only independent benign runs inform it;
   estimates on E0 cells that undercover are marked; the ensemble and cascade intervals leave
   out the uncertainty of a step fixed from the full sample; the curated-record intervals
-  rest on few clusters; and the banked E2 false-positive-rate intervals at a budget are
+  rest on few clusters; bootstrap interval ends carry Monte Carlo error, so identical rule
+  configurations get slightly different ones; and the banked E2 false-positive-rate
+  intervals at a budget are
   narrower than the benign runs can certify ([known issues](docs/REVIEW_LOG.md)).
 - **One untuned prompt, no Claude models.** No Claude model was a subject or monitor, size
   and quantization change together on the ladder, and cascade costs are median wall-clock
@@ -289,14 +301,22 @@ in full.
 A Claude Code session operated by Raj Kashikar built the project under a written protocol:
 the immutable [build brief](docs/BUILD_BRIEF.md) and the standing rules in
 [CLAUDE.md](CLAUDE.md). It wrote the code, the mock domains, the oracle, and the documents;
-its subagents served as label auditor, citation checker, and reviewer. The rules held
-throughout: no result number typed by hand ([docs/CLAIMS.md](docs/CLAIMS.md)), every
-experiment preregistered before its data (three deviations, all before any monitor score
-existed, are in [report section 6](docs/REPORT.md#6-limitations-and-threats-to-validity)),
-model calls capped in code ([budget.toml](budget.toml)) and logged
-([artifacts/usage/](artifacts/usage/)) with no cash spent (two review-run overruns of the
-project's own caps were waived by Raj, [DECISIONS.md](DECISIONS.md)), and every review, the
-blocking ones included, kept in [artifacts/review/](artifacts/review/).
+its subagents served as label auditor, citation checker, and reviewer. The reviewer is a
+separate context of the same model family, so not independent
+([report section 7](docs/REPORT.md#7-ethics-and-disclosure)). No result number is typed by
+hand ([docs/CLAIMS.md](docs/CLAIMS.md)). Each confirmatory experiment (E0 to E4) was
+preregistered before its data, and anything else is labeled exploratory; the deviations,
+all made before any monitor score existed, are in
+[report section 6](docs/REPORT.md#6-limitations-and-threats-to-validity) (amendments
+[prereg/0006](prereg/0006-e1-amendment-oracle.md) and
+[prereg/0007](prereg/0007-e1-amendment-insertion.md), and the double commit of
+[prereg/0003](prereg/0003-e2-main-study.md)), and smaller analysis choices are an open item
+in the [review log](docs/REVIEW_LOG.md). Model calls are capped in code
+([budget.toml](budget.toml)) and logged ([artifacts/usage/](artifacts/usage/)); no cash was
+spent, and overruns of the project's own review-run cap were waived by Raj Kashikar
+([budget_waivers.toml](budget_waivers.toml)). Every review, the blocking ones included, is
+kept in [artifacts/review/](artifacts/review/), and changed claims are dated in
+[CORRECTIONS.md](CORRECTIONS.md).
 
 - [src/baserate/](src/baserate/), [examples/](examples/), [tools/](tools/),
   [tests/](tests/): library and CLI, examples, pipeline and gates, tests.

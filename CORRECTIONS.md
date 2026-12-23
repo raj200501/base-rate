@@ -3,6 +3,36 @@
 Every changed or withdrawn claim gets a dated entry here: what was claimed,
 where, what changed, and why.
 
+## 2026-12-23 README claims restored after the day's review (review B8, B9)
+
+The D44 entry below said that no number changed and that every null and negative result
+stayed in the README. Both statements were wrong. The review of 69dad62 (blocking issues
+B8 and B9) found that the reorganized README had:
+
+- restored three wordings withdrawn earlier in this file: that the certification
+  calculators met their "confidence target" (many of those settings check power; it says
+  "confidence or power target" again), that every experiment was preregistered before its
+  data (it says again that each confirmatory experiment, E0 to E4, was, and that anything
+  else is labeled exploratory), and a typed count of waived review-run overruns (it names
+  budget_waivers.toml without a count again);
+- dropped the E4 result that the cascade from the 1.7B reached less than the 8B alone, with
+  an interval that contains the random-review rate, as the 0.6B-to-4B cascade's does, and
+  the caveat that the H4.2 non-inferiority test says little when the second stage alone
+  catches almost nothing. Both are back, and the heading and lesson on combining monitors
+  now say that some combinations helped and others did not.
+
+The same review's non-blocking findings changed more wording. The 8B's top band is a
+near-tie, not a tie (N77). The claim that every single monitor's interval contains the
+random-review rate is scoped to the table's setting, and the contrast that the 4B and 8B
+separated from the 0.6B on Armour's records but not on the agent runs is back (N73); the
+model-size sentence is scoped to the agent runs. The heading on checked methods names the
+intervals E0 checked and the label audit (N4). The build section no longer says the rules
+held throughout and names the smaller analysis choices as an open item again (N8). The
+pitch scopes its interval claim to recall and precision again. The headline table's
+caption gives the violations' synthetic share beside the set's and calls Armour's records
+generated (N48), and the table note and the limitations say that bootstrap interval ends
+carry Monte Carlo error (N78).
+
 ## 2026-12-23 README front page reorganized for first-time readers (DECISIONS.md D44)
 
 No number changed. The README now opens with what the library measures, then the finding

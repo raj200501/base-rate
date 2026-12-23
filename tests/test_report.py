@@ -103,6 +103,8 @@ def test_headline_table_puts_curated_records_beside_agent_runs(
     # three configurations do not score Armour's curated records identically
     assert rules[1] == "0.930 [0.436, 1.000] ‡"
     assert "*‡ The reviewer-calibrated configuration, which the ensemble uses;" in text
+    # identical scores, different interval ends: the bootstrap's Monte Carlo error (N78)
+    assert "their interval ends differ only through bootstrap resampling" in text
     assert rules[2:] == ["0.002 [0.000, 0.013]", "0.002 [0.000, 0.020]", "0.002 [0.000, 0.016]"]
     labels = [_cells(r)[0] for r in rows[3:]]
     assert labels == [
@@ -140,12 +142,16 @@ def test_headline_caption_is_short_and_counts_the_sets(built: tuple[Path, Module
     text = _table(root, "readme-headline")
     caption = text.split("\n\n")[0]
     assert caption.startswith("*Recall at prevalence 1e-3 and 20 reviews per 10,000")
-    assert len(caption) < 330, len(caption)  # about two lines on a rendered README
+    assert len(caption) < 430, len(caption)  # about three lines on a rendered README
     assert "Traces: 3,418 (2,373 benign; 427 natural and 618 synthetic inserted" in caption
-    assert "Independent source runs: 2,800. Synthetic share: 0.181." in caption
+    # the all-violations column pools both sources, so give the violations' share too (N48)
     assert (
-        "Curated records: 8 benign and 7 violation source clusters, fewer than any E0 design."
-        in caption
+        "Independent source runs: 2,800. Synthetic share: 0.181 of all traces, "
+        "0.591 of the violations." in caption
+    )
+    assert (
+        "Curated records: Armour's generated violations and its own benign records, "
+        "from 8 benign and 7 violation source clusters, fewer than any E0 design." in caption
     )
 
 

@@ -194,3 +194,15 @@ Iteration history moved out of STATUS.md. Newest last.
 - A second pre-review QA (four agents) found no blocking issue and 42 non-blocking ones,
   fixed or logged as N68 to N76 (D43). The release version is set before the review.
 
+## Goal turn 16 (2026-12-23)
+
+Raj asked to finish on main for first-time readers (D44). A research and visitor-audit
+workflow set the front page's order; a worktree agent drew the hero figure (curated records
+against agent runs), an exploratory AUROC-against-budget figure, reshaped the headline
+table, and fixed the transfer figure's overlapping labels; the README was rewritten to lead
+with the curated-versus-agent contrast. `make review-start` logged the day's one review run
+and the reviewer subagent reviewed 69dad62: BLOCK (B8: restored withdrawn wording; B9: a
+dropped negative E4 result and the H4.2 caveat), with new non-blocking ids N77 and N78. All
+four are fixed the same day with a CORRECTIONS.md entry; main is fast-forwarded at 13/14,
+and the SHIP review waits for 2026-12-24 (UTC).
+

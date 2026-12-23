@@ -44,15 +44,18 @@ or logged as N68 to N76 (D43), `make reproduce` now also re-runs the exploratory
 review of this work (today's review allowance is open). Raj then asked to finish on main
 for first-time readers (D44): the README now leads with the curated-versus-agent contrast,
 a hero figure of it, an exploratory AUROC figure, a reshaped headline table, a gate table, a
-section on how the project was built, and a roadmap. The fast ship-check is 13/14 (G12);
-`make review-start` logged the day's one review run, and the reviewer reviews this commit
-(brief 10.6).
+section on how the project was built, and a roadmap. The day's one review (of 69dad62)
+blocked: the polish had restored three wordings withdrawn in CORRECTIONS.md and dropped a
+negative E4 result (B8, B9). Both are fixed with a CORRECTIONS.md entry that says the D44
+entry was wrong, the review's new non-blocking ids N77 and N78 are fixed and logged, and
+main is fast-forwarded to the fixed commit at a fast ship-check of 13/14 (D30, D39, D44).
+The next review is due on 2026-12-24 (UTC), under the one-review-a-day cap.
 
 ## Next three actions
 
-1. `make review-start` and the reviewer on the release commit. On SHIP with no new
+1. On 2026-12-24 (UTC): `make review-start` and the reviewer on HEAD. On SHIP with no new
    non-blocking ids: commit only artifacts/review/, run the full make ship-check, and on PASS
-   14/14 tag v1.0 locally and fast-forward main (D30, D39, D43).
+   14/14 tag v1.0 locally and fast-forward main (D30, D39, D43, D44).
 2. If the review raises new ids or blocks, log and fix them and review the next UTC day.
 3. Work the open non-blocking issues (docs/REVIEW_LOG.md), then the Stretch Ladder.
 
@@ -69,15 +72,17 @@ pull requests into main; make ci passes locally before every push (D14).
 
 cash_usd = 0 (`make budget`). artifacts/usage/ledger.jsonl records the local model calls
 (logged per batch) and the capped Claude runs (D27): the twenty label-audit auditors as
-single calls, and six `make review` runs: two on 2026-11-11 (logged after the fact; the
+single calls, and seven `make review` runs: two on 2026-11-11 (logged after the fact; the
 second waived, D25, D26), two on 2026-11-12 (the second approved in advance and waived, D31;
 its entry written by hand, fixed since), one on 2026-11-13 that Raj's wrap-up stopped before
-it banked a review (D37), and one on 2026-11-25. Claude has run only as subagents of this
+it banked a review (D37), one on 2026-11-25, and one on 2026-12-23 (a BLOCK review of
+69dad62). Claude has run only as subagents of this
 session (no headless children). Development workflows are not logged per call (D28 point
 3, for Raj to confirm): those through 2026-11-11 are listed in D28, the 2026-11-12
 pre-review QA in D34, and its documentation fork in D35; on 2026-12-23 the finishing audit,
 the four worktree agents, the second pre-review QA, and its two fix agents (D40, D41, D43),
-which Raj's instruction of that day covers. `make review-start` audits the
+then the front-page research and first-visitor audit workflow and the figures agent (D44),
+which Raj's instructions of that day cover. `make review-start` audits the
 ledger at the share in force (budget.toml records 0.2, D29) as it would stand with the new
 run, and logs the run before the reviewer starts.
 
@@ -107,7 +112,8 @@ overrun on 2026-11-11: DECISIONS.md D26.)
 6. **Confirm or overrule DECISIONS.md D28 point 3** (non-blocking): the session's development
    subagents (the 2026-11-04 review-and-skeptic workflows, the pre-review QA, fix forks) are
    treated as development work, not logged per call; counted as judging calls, 2026-11-04
-   would exceed the single-call cap.
+   would exceed the single-call cap. The 2026-12-23 agents (D40 to D44) are classed the
+   same way (review N25).
 
 7. **Check one reference by hand.** The OpenAI post "How we monitor internal coding
    agents for misalignment"

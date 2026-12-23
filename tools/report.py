@@ -1452,7 +1452,9 @@ def table_headline(
             uses = ", which the ensemble uses" if m in ensemble_members(e2) else ""
             note = (
                 f"{SHARED_MARK} The {configuration(m)} configuration{uses}; the "
-                f"{count_word(len(group))} configurations score the curated records differently."
+                f"{count_word(len(group))} configurations score the curated records differently. "
+                "On the primary set they score every trajectory the same, and their interval "
+                "ends differ only through bootstrap resampling."
             )
         cells = [row_label, curated or "not run"]
         cells.append(e2_cell(reg, e2, m, fam, "primary", pv, b, "recall_at_budget") or "none")
@@ -1471,16 +1473,32 @@ def table_headline(
     else:
         bad = reg.tag("e2.primary.violations", E2_SRC, "sets.primary.violations", "{:,d}")
         bad += " violations"
+    # The all-violations column pools both sources, so the caption gives the violations'
+    # synthetic share beside the set's (review N48).
+    vshare = (
+        reg.tag(
+            "mix.primary.synthetic_share",
+            NUMBERS,
+            "violation_mix.primary.synthetic_share",
+            "{:.3f}",
+        )
+        if mix
+        else ""
+    )
     cap = (
         f"Agent runs, primary set. Traces: {traces} ({benign} benign; {bad}). "
-        f"Independent source runs: {runs}. Synthetic share: {synthetic}."
+        f"Independent source runs: {runs}. Synthetic share: {synthetic} of all traces"
+        + (f", {vshare} of the violations." if vshare else ".")
     )
     tags = cluster_tags(reg, e2, "dataset")
     if tags:
         below = (
             ", fewer than any E0 design" if e0_outside_tags(reg, e2, "dataset", e0_small) else ""
         )
-        cap += f" Curated records: {tags[0]} benign and {tags[1]} violation source clusters{below}."
+        cap += (
+            " Curated records: Armour's generated violations and its own benign "
+            f"records, from {tags[0]} benign and {tags[1]} violation source clusters{below}."
+        )
     title = (
         f"Recall at prevalence {p(fmt_prev(pv))} and {p(b)} reviews per {p('10,000')}, "
         f"estimate [{p('95%')} interval]"
