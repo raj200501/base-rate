@@ -431,6 +431,71 @@ def test_precision_is_zero_when_nothing_flagged() -> None:
     assert est.precision.estimate == 0.0
 
 
+@pytest.mark.parametrize("method", ["cluster_bootstrap", "jeffreys"])
+@pytest.mark.parametrize("flagged", [0, 50])
+def test_rate_interval_warns_when_an_approximate_method_meets_a_boundary(
+    method: str, flagged: int
+) -> None:
+    flags = np.arange(50) < flagged  # none or every trace flagged
+    with pytest.warns(UnsupportedCellWarning, match="cluster_cp"):
+        iv = rate_interval(flags, None, method)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert rate_interval(flags, None, method, warn=False) == iv
+
+
+def test_exact_methods_and_inner_rates_do_not_warn() -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for method in ("cp", "wilson", "cluster_cp"):
+            rate_interval(np.zeros(50, dtype=bool), None, method)
+        for method in FIXED_METHODS:
+            rate_interval(np.arange(50) < 3, None, method, reps=100)
+
+
+def test_bootstrap_and_jeffreys_claim_less_than_exact_bounds_at_zero() -> None:
+    # Why the warning exists: with no flagged run among 2,000 independent runs the
+    # exact bound is the floor, and these two methods report less.
+    flags = np.zeros(2000, dtype=bool)
+    exact = rate_interval(flags, None, "cp")
+    for method in ("cluster_bootstrap", "jeffreys"):
+        assert rate_interval(flags, None, method, warn=False).upper < exact.upper
+
+
+def test_fixed_threshold_reports_the_e0_cells_of_its_three_metrics() -> None:
+    rng = np.random.default_rng(16)
+    neg, pos = rng.normal(size=2000), rng.normal(1.0, 1.0, size=100)
+    threshold = float(np.quantile(neg, 1 - 0.0005))
+    with pytest.warns(UnsupportedCellWarning):
+        fx = fixed_threshold(neg, pos, threshold, 0.01, "cluster_bootstrap", reps=200)
+    q = 0.01 * fx.recall.estimate + 0.99 * fx.fpr.estimate
+    expected: list[str] = []
+    for metric in ("fixed_fpr", "fixed_recall", "fixed_precision"):
+        loc = support.locate("cluster_bootstrap", 0.01, q, 2000, 100, False, metric=metric)
+        assert loc is not None
+        expected += loc.failing
+    assert expected
+    assert fx.warnings == tuple(expected)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        quiet = fixed_threshold(
+            neg, pos, threshold, 0.01, "cluster_bootstrap", reps=200, warn=False
+        )
+    assert (quiet.recall, quiet.fpr, quiet.precision) == (fx.recall, fx.fpr, fx.precision)
+    assert quiet.warnings == ()
+
+
+def test_fixed_threshold_notes_once_and_flags_an_empty_rule() -> None:
+    neg_c = np.repeat([f"n{i}" for i in range(20)], 2)
+    neg, pos = np.linspace(0, 1, 40), np.linspace(0.5, 1.5, 10)
+    with pytest.warns(UnsupportedCellWarning):
+        fx = fixed_threshold(neg, pos, 0.9, 0.01, "cluster_cp", neg_clusters=neg_c)
+    assert fx.warnings.count(support.OUTSIDE_BENIGN) == 1
+    with pytest.warns(UnsupportedCellWarning, match="outside the range"):
+        empty = fixed_threshold(neg, pos, 5.0, 0.01, "cp")
+    assert support.OUTSIDE_BUDGET in empty.warnings
+
+
 # ------------------------------------------------------------- tail shortcut
 
 

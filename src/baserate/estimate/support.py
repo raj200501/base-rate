@@ -308,8 +308,8 @@ def note_text(note: str) -> str:
             f"{max(grid.prevalences):g})"
         ),
         OUTSIDE_BUDGET: (
-            f"the review budget is outside the range E0 tested ({min(grid.budgets_per_10k):g} "
-            f"to {max(grid.budgets_per_10k):g} per {PER:,})"
+            f"the share of traffic reviewed is outside the range E0 tested "
+            f"({min(grid.budgets_per_10k):g} to {max(grid.budgets_per_10k):g} per {PER:,})"
         ),
         OUTSIDE_ALPHA: (
             f"E0 simulated {100 * (1 - grid.alpha):g}% intervals only, not this interval level"
@@ -338,7 +338,8 @@ def describe(found: str, method: str) -> str:
     return f"{method} under-covered in E0 cell {found}"
 
 
-def _message(found: str, method: str) -> str:
+def warning_text(found: str, method: str) -> str:
+    """The warning message for one entry of :func:`check`."""
     if found in NOTES:
         return f"{note_text(found)}, so interval coverage is unknown here"
     coverage = load_grid().failing.get(found)
@@ -396,5 +397,5 @@ def check(
         return ()
     if emit:
         for found in loc.warnings:
-            warnings.warn(_message(found, method), UnsupportedCellWarning, stacklevel=3)
+            warnings.warn(warning_text(found, method), UnsupportedCellWarning, stacklevel=3)
     return loc.warnings

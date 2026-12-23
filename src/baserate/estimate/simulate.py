@@ -224,7 +224,15 @@ def replicate_intervals(
             continue
         if method not in fixed_cache:
             fixed_cache[method] = fixed_threshold(
-                neg, pos, threshold, prevalence, method, neg_clusters=cl, reps=reps, rng=rng
+                neg,
+                pos,
+                threshold,
+                prevalence,
+                method,
+                neg_clusters=cl,
+                reps=reps,
+                rng=rng,
+                warn=False,
             )
         fx = fixed_cache[method]
         iv = {"fixed_fpr": fx.fpr, "fixed_recall": fx.recall, "fixed_precision": fx.precision}
