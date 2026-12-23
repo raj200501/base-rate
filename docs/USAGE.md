@@ -354,8 +354,9 @@ print(baserate.render_markdown(card))
 print(baserate.more_runs_fpr(false_positives=0, runs=scores.n_neg_clusters, max_fpr=1e-3))
 ```
 
-`evaluate` takes a single prevalence and budget or lists of them and returns
-one row per pair. Intervals print as `estimate [lower, upper]`. With plain
+`evaluate` takes a single prevalence and budget (a Python or NumPy number) or
+lists or arrays of them and returns one row per pair. Intervals print as
+`estimate [lower, upper]`. With plain
 arrays, call `baserate.recall_at_budget` (budgets go through
 `baserate.flag_rate_from_budget`), and pass `neg_clusters` and `pos_clusters`
 whenever trajectories share source runs: without them every trajectory

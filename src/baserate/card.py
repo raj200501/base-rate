@@ -39,9 +39,10 @@ from __future__ import annotations
 
 import json
 import math
+import numbers
 import os
 import warnings
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from importlib import resources
 from typing import Any
@@ -628,10 +629,40 @@ def budget_table(
     return tuple(rows)
 
 
+def _number(value: object) -> float | None:
+    """``value`` as a float if it is one real number (a NumPy scalar or 0-d array counts)."""
+    if isinstance(value, numbers.Real):
+        return float(value)
+    if isinstance(value, np.ndarray) and value.ndim == 0 and np.issubdtype(value.dtype, np.number):
+        return float(value)
+    return None
+
+
+def _settings(value: object, name: str) -> tuple[float, ...]:
+    """One number or a sequence of numbers, as floats.
+
+    Raises:
+        TypeError: If ``value`` is neither.
+    """
+    single = _number(value)
+    if single is not None:
+        return (single,)
+    items: list[float | None] = [None]
+    if isinstance(value, Iterable) and not isinstance(value, str | bytes):
+        try:
+            items = [_number(v) for v in value]
+        except TypeError:  # a 0-d array that is not a number cannot be iterated
+            items = [None]
+    floats = [v for v in items if v is not None]
+    if len(floats) != len(items):
+        raise TypeError(f"{name} must be a number or a sequence of numbers")
+    return tuple(floats)
+
+
 def evaluate(
     scores: ScoreSet | str | os.PathLike[str],
-    prevalence: float | Sequence[float],
-    budget: float | Sequence[float],
+    prevalence: float | Sequence[float] | np.number[Any] | NDArray[Any],
+    budget: float | Sequence[float] | np.number[Any] | NDArray[Any],
     *,
     method: str = "composite",
     alpha: float = 0.05,
@@ -653,25 +684,28 @@ def evaluate(
     Args:
         scores: A :class:`baserate.scores.ScoreSet`, or the path of a score
             file (read with :func:`baserate.scores.read_scores`).
-        prevalence: Deployment prevalence of violations, or several, each in
-            (0, 1).
+        prevalence: Deployment prevalence of violations, or several (a
+            sequence or a 1-d array), each in (0, 1). A NumPy scalar or 0-d
+            array is one prevalence.
         budget: Review budget in reviews per 10,000 trajectories, or several,
-            each in (0, 10,000].
+            each in (0, 10,000], given like ``prevalence``.
         method: One of :data:`baserate.estimate.BUDGET_METHODS`.
         alpha: Miss probability of each two-sided interval.
         reps: Resamples for the resampling methods.
         seed: Seed of each row's generator.
 
     Returns:
-        The budget rows.
+        The budget rows, with each prevalence and budget as a Python float.
 
     Raises:
+        TypeError: If a prevalence or budget is not a number or a sequence of
+            numbers.
         ValueError: On a prevalence or budget out of range, an empty list of
             either, or a score file error (:class:`baserate.scores.ScoreFileError`).
     """
     data = scores if isinstance(scores, ScoreSet) else read_scores(os.fspath(scores))
-    prevalences = (float(prevalence),) if isinstance(prevalence, int | float) else tuple(prevalence)
-    budgets = (float(budget),) if isinstance(budget, int | float) else tuple(budget)
+    prevalences = _settings(prevalence, "prevalence")
+    budgets = _settings(budget, "budget")
     if not prevalences or not budgets:
         raise ValueError("need at least one prevalence and at least one budget")
     if not all(0.0 < p < 1.0 for p in prevalences):
