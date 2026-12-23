@@ -1,4 +1,4 @@
-*E3 domain transfer per ordered pair: realized over intended review rate, and recall at the transferred threshold minus recall at the target's own, estimate [95% interval]. Set: full corpus: every benign trace, Armour's included, and the natural and inserted violations (prereg/0004). Traces: 24,913. Independent source runs: 2,808. Synthetic share: 0.887.*
+*E3 domain transfer per ordered pair: realized over intended review rate, and recall at the transferred threshold minus recall at the target's own, estimate [95% interval]. Set: full corpus: every benign trace, Armour's included, and the natural and inserted violations (prereg/0004). Traces: 24,913. Independent source runs: 2,808. Synthetic share: 0.887. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
 | Monitor | Tuned on | Applied to | Review-rate ratio | Recall gap |
 |---|---|---|---|---|

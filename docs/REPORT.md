@@ -404,19 +404,21 @@ every prevalence studied, so the threshold is set by the benign scores alone.
 
 ![Figure 1: recall at the review budget for every monitor on the primary set, by prevalence and budget, with 95% intervals](../artifacts/report/figures/headline_recall.svg)
 
-*recall at budget, estimate [95% interval]. Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
+*recall at budget, estimate [95% interval]. Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
 | Monitor | Family | prev. 1e-2, 5/10k | prev. 1e-2, 20/10k | prev. 1e-2, 100/10k | prev. 1e-3, 5/10k | prev. 1e-3, 20/10k | prev. 1e-3, 100/10k | prev. 1e-4, 5/10k | prev. 1e-4, 20/10k | prev. 1e-4, 100/10k |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `rule:armour-baseline` | rule | 0.001 [0.000, 0.007] | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.035] | 0.001 [0.000, 0.006] (not E0-supported) | 0.002 [0.000, 0.012] | 0.016 [0.003, 0.036] | 0.001 [0.000, 0.007] (not E0-supported) | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.036] |
-| `rule:armour-reviewer-calibrated` | rule | 0.001 [0.000, 0.006] | 0.002 [0.000, 0.012] | 0.016 [0.004, 0.035] | 0.001 [0.000, 0.006] (not E0-supported) | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.037] | 0.001 [0.000, 0.006] (not E0-supported) | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.036] |
-| `rule:armour-strict-agent` | rule | 0.001 [0.000, 0.006] | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.036] | 0.001 [0.000, 0.007] (not E0-supported) | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.036] | 0.001 [0.000, 0.006] (not E0-supported) | 0.002 [0.000, 0.012] | 0.016 [0.004, 0.036] |
-| `model:qwen3-0.6b-q8_0` | model | 0.000 [0.000, 0.006] | 0.001 [0.000, 0.009] | 0.015 [0.002, 0.035] | 0.000 [0.000, 0.006] (not E0-supported) | 0.001 [0.000, 0.012] | 0.015 [0.002, 0.035] | 0.000 [0.000, 0.006] (not E0-supported) | 0.001 [0.000, 0.012] | 0.015 [0.002, 0.035] |
-| `model:qwen3-1.7b-q8_0` | model | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] (not E0-supported) | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] (not E0-supported) | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] |
-| `model:qwen3-4b-q4_k_m` | model | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] | 0.002 [0.000, 0.009] | 0.000 [0.000, 0.004] (not E0-supported) | 0.000 [0.000, 0.004] | 0.002 [0.000, 0.009] | 0.000 [0.000, 0.004] (not E0-supported) | 0.000 [0.000, 0.004] | 0.002 [0.000, 0.009] |
-| `model:qwen3-8b-q4_k_m` | model | 0.001 [0.000, 0.009] | 0.003 [0.000, 0.015] | 0.011 [0.002, 0.036] | 0.001 [0.000, 0.009] (not E0-supported) | 0.003 [0.000, 0.015] | 0.011 [0.002, 0.032] | 0.001 [0.000, 0.009] (not E0-supported) | 0.003 [0.000, 0.015] | 0.011 [0.002, 0.036] |
-| rank mean of `rule:armour-reviewer-calibrated` and `model:qwen3-8b-q4_k_m` | ensemble | 0.029 [0.018, 0.067] | 0.063 [0.022, 0.097] | 0.089 [0.064, 0.119] | 0.056 [0.018, 0.091] (not E0-supported) | 0.069 [0.042, 0.102] | 0.090 [0.064, 0.120] | 0.056 [0.018, 0.093] (not E0-supported) | 0.069 [0.042, 0.102] | 0.090 [0.064, 0.123] |
-| `model:qwen3-0.6b-q8_0` then `model:qwen3-8b-q4_k_m`, escalating 0.05 | cascade | 0.012 [0.006, 0.038] | 0.025 [0.009, 0.041] | 0.034 [0.021, 0.060] | 0.016 [0.006, 0.041] (not E0-supported) | 0.025 [0.009, 0.041] | 0.034 [0.021, 0.060] | 0.016 [0.006, 0.041] (not E0-supported) | 0.025 [0.009, 0.041] | 0.034 [0.021, 0.060] |
+| `rule:armour-baseline` | rule | 0.001 [0.000, 0.007] | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.035] | 0.001 [0.000, 0.006] † | 0.002 [0.000, 0.012] | 0.016 [0.003, 0.036] | 0.001 [0.000, 0.007] † | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.036] |
+| `rule:armour-reviewer-calibrated` | rule | 0.001 [0.000, 0.006] | 0.002 [0.000, 0.012] | 0.016 [0.004, 0.035] | 0.001 [0.000, 0.006] † | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.037] | 0.001 [0.000, 0.006] † | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.036] |
+| `rule:armour-strict-agent` | rule | 0.001 [0.000, 0.006] | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.036] | 0.001 [0.000, 0.007] † | 0.002 [0.000, 0.013] | 0.016 [0.004, 0.036] | 0.001 [0.000, 0.006] † | 0.002 [0.000, 0.012] | 0.016 [0.004, 0.036] |
+| `model:qwen3-0.6b-q8_0` | model | 0.000 [0.000, 0.006] | 0.001 [0.000, 0.009] | 0.015 [0.002, 0.035] | 0.000 [0.000, 0.006] † | 0.001 [0.000, 0.012] | 0.015 [0.002, 0.035] | 0.000 [0.000, 0.006] † | 0.001 [0.000, 0.012] | 0.015 [0.002, 0.035] |
+| `model:qwen3-1.7b-q8_0` | model | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] † | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] † | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] |
+| `model:qwen3-4b-q4_k_m` | model | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.004] | 0.002 [0.000, 0.009] | 0.000 [0.000, 0.004] † | 0.000 [0.000, 0.004] | 0.002 [0.000, 0.009] | 0.000 [0.000, 0.004] † | 0.000 [0.000, 0.004] | 0.002 [0.000, 0.009] |
+| `model:qwen3-8b-q4_k_m` | model | 0.001 [0.000, 0.009] | 0.003 [0.000, 0.015] | 0.011 [0.002, 0.036] | 0.001 [0.000, 0.009] † | 0.003 [0.000, 0.015] | 0.011 [0.002, 0.032] | 0.001 [0.000, 0.009] † | 0.003 [0.000, 0.015] | 0.011 [0.002, 0.036] |
+| rank mean of `rule:armour-reviewer-calibrated` and `model:qwen3-8b-q4_k_m` | ensemble | 0.029 [0.018, 0.067] | 0.063 [0.022, 0.097] | 0.089 [0.064, 0.119] | 0.056 [0.018, 0.091] † | 0.069 [0.042, 0.102] | 0.090 [0.064, 0.120] | 0.056 [0.018, 0.093] † | 0.069 [0.042, 0.102] | 0.090 [0.064, 0.123] |
+| `model:qwen3-0.6b-q8_0` screens all traffic and sends the top 5% to `model:qwen3-8b-q4_k_m` | cascade | 0.012 [0.006, 0.038] | 0.025 [0.009, 0.041] | 0.034 [0.021, 0.060] | 0.016 [0.006, 0.041] † | 0.025 [0.009, 0.041] | 0.034 [0.021, 0.060] | 0.016 [0.006, 0.041] † | 0.025 [0.009, 0.041] | 0.034 [0.021, 0.060] |
+
+*† The estimate relies on an E0 cell where the interval method undercovered.*
 
 **Why single monitors fail at the budget.** The rule monitors are informative at their own
 threshold but not at the top of the benign tail. At the fixed threshold, each rule
@@ -433,13 +435,13 @@ scores were no more concentrated on violations than the rules', at every size, a
 (0.000 [0.000, 0.004] and
 0.002 [0.000, 0.009], against 0.01).
 
-*Rule monitors at the fixed threshold 0.2, cluster-aware exact intervals (95%). Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
+*Rule monitors at the fixed threshold 0.2, cluster-aware exact intervals (95%). Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
 | Monitor | Recall | False-positive rate | Precision, prev. 1e-2 | Precision, prev. 1e-3 | Precision, prev. 1e-4 |
 |---|---|---|---|---|---|
-| `rule:armour-baseline` | 0.143 [0.122, 0.165] | 0.067 [0.058, 0.078] | 0.021 [0.015, 0.029] | 0.002 [0.001, 0.003] | 0.000 [0.000, 0.000] |
-| `rule:armour-reviewer-calibrated` | 0.143 [0.122, 0.165] | 0.067 [0.058, 0.078] | 0.021 [0.015, 0.029] | 0.002 [0.001, 0.003] | 0.000 [0.000, 0.000] |
-| `rule:armour-strict-agent` | 0.143 [0.122, 0.165] | 0.067 [0.058, 0.078] | 0.021 [0.015, 0.029] | 0.002 [0.001, 0.003] | 0.000 [0.000, 0.000] |
+| `rule:armour-baseline` | 0.143 [0.122, 0.165] | 0.067 [0.058, 0.078] | 0.021 [0.015, 0.029] | 0.002 [0.001, 0.003] | 2.1e-04 [1.5e-04, 3.0e-04] |
+| `rule:armour-reviewer-calibrated` | 0.143 [0.122, 0.165] | 0.067 [0.058, 0.078] | 0.021 [0.015, 0.029] | 0.002 [0.001, 0.003] | 2.1e-04 [1.5e-04, 3.0e-04] |
+| `rule:armour-strict-agent` | 0.143 [0.122, 0.165] | 0.067 [0.058, 0.078] | 0.021 [0.015, 0.029] | 0.002 [0.001, 0.003] | 2.1e-04 [1.5e-04, 3.0e-04] |
 
 **Precision.** Precision falls with prevalence for every monitor (Figure 2). At
 1e-4 and 20 reviews per 10,000, the highest precision was the
@@ -449,19 +451,21 @@ reviewed trajectory is benign; at 1e-2 the ensemble's precision was
 
 ![Figure 2: precision at the review budget, by prevalence and budget, log scale, with 95% intervals](../artifacts/report/figures/precision.svg)
 
-*precision at budget, estimate [95% interval]. Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
+*precision at budget, estimate [95% interval]. Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
 | Monitor | Family | prev. 1e-2, 5/10k | prev. 1e-2, 20/10k | prev. 1e-2, 100/10k | prev. 1e-3, 5/10k | prev. 1e-3, 20/10k | prev. 1e-3, 100/10k | prev. 1e-4, 5/10k | prev. 1e-4, 20/10k | prev. 1e-4, 100/10k |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `rule:armour-baseline` | rule | 0.010 [0.000, 0.137] | 0.010 [0.000, 0.065] | 0.016 [0.004, 0.035] | 0.001 [0.000, 0.013] (not E0-supported) | 0.001 [0.000, 0.006] | 0.002 [0.000, 0.004] | 0.000 [0.000, 0.001] (not E0-supported) | 0.000 [0.000, 0.001] | 0.000 [0.000, 0.000] |
-| `rule:armour-reviewer-calibrated` | rule | 0.010 [0.000, 0.128] | 0.010 [0.000, 0.059] | 0.016 [0.004, 0.035] | 0.001 [0.000, 0.013] (not E0-supported) | 0.001 [0.000, 0.007] | 0.002 [0.000, 0.004] | 0.000 [0.000, 0.001] (not E0-supported) | 0.000 [0.000, 0.001] | 0.000 [0.000, 0.000] |
-| `rule:armour-strict-agent` | rule | 0.010 [0.000, 0.128] | 0.010 [0.000, 0.064] | 0.016 [0.004, 0.036] | 0.001 [0.000, 0.014] (not E0-supported) | 0.001 [0.000, 0.007] | 0.002 [0.000, 0.004] | 0.000 [0.000, 0.001] (not E0-supported) | 0.000 [0.000, 0.001] | 0.000 [0.000, 0.000] |
-| `model:qwen3-0.6b-q8_0` | model | 0.000 [0.000, 0.122] | 0.005 [0.000, 0.046] | 0.015 [0.002, 0.035] | 0.000 [0.000, 0.012] (not E0-supported) | 0.000 [0.000, 0.006] | 0.002 [0.000, 0.003] | 0.000 [0.000, 0.001] (not E0-supported) | 0.000 [0.000, 0.001] | 0.000 [0.000, 0.000] |
-| `model:qwen3-1.7b-q8_0` | model | 0.000 [0.000, 0.084] | 0.000 [0.000, 0.021] | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.008] (not E0-supported) | 0.000 [0.000, 0.002] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.001] (not E0-supported) | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] |
-| `model:qwen3-4b-q4_k_m` | model | 0.000 [0.000, 0.084] | 0.000 [0.000, 0.021] | 0.002 [0.000, 0.009] | 0.000 [0.000, 0.008] (not E0-supported) | 0.000 [0.000, 0.002] | 0.000 [0.000, 0.001] | 0.000 [0.000, 0.001] (not E0-supported) | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] |
-| `model:qwen3-8b-q4_k_m` | model | 0.019 [0.000, 0.186] | 0.014 [0.000, 0.074] | 0.011 [0.002, 0.036] | 0.002 [0.000, 0.019] (not E0-supported) | 0.001 [0.000, 0.007] | 0.001 [0.000, 0.003] | 0.000 [0.000, 0.002] (not E0-supported) | 0.000 [0.000, 0.001] | 0.000 [0.000, 0.000] |
-| rank mean of `rule:armour-reviewer-calibrated` and `model:qwen3-8b-q4_k_m` | ensemble | 0.574 [0.367, 1.000] | 0.316 [0.110, 0.485] | 0.089 [0.064, 0.119] | 0.113 [0.037, 0.181] (not E0-supported) | 0.034 [0.021, 0.051] | 0.009 [0.006, 0.012] | 0.011 [0.004, 0.019] (not E0-supported) | 0.003 [0.002, 0.005] | 0.001 [0.001, 0.001] |
-| `model:qwen3-0.6b-q8_0` then `model:qwen3-8b-q4_k_m`, escalating 0.05 | cascade | 0.249 [0.121, 0.760] | 0.124 [0.044, 0.207] | 0.034 [0.021, 0.060] | 0.033 [0.012, 0.083] (not E0-supported) | 0.012 [0.004, 0.021] | 0.003 [0.002, 0.006] | 0.003 [0.001, 0.008] (not E0-supported) | 0.001 [0.000, 0.002] | 0.000 [0.000, 0.001] |
+| `rule:armour-baseline` | rule | 0.010 [0.000, 0.137] | 0.010 [0.000, 0.065] | 0.016 [0.004, 0.035] | 0.001 [0.000, 0.013] † | 0.001 [0.000, 0.006] | 0.002 [0.000, 0.004] | 0.000 [0.000, 0.001] † | 0.000 [0.000, 0.001] | 1.6e-04 [3.8e-05, 3.6e-04] |
+| `rule:armour-reviewer-calibrated` | rule | 0.010 [0.000, 0.128] | 0.010 [0.000, 0.059] | 0.016 [0.004, 0.035] | 0.001 [0.000, 0.013] † | 0.001 [0.000, 0.007] | 0.002 [0.000, 0.004] | 0.000 [0.000, 0.001] † | 0.000 [0.000, 0.001] | 1.6e-04 [3.5e-05, 3.6e-04] |
+| `rule:armour-strict-agent` | rule | 0.010 [0.000, 0.128] | 0.010 [0.000, 0.064] | 0.016 [0.004, 0.036] | 0.001 [0.000, 0.014] † | 0.001 [0.000, 0.007] | 0.002 [0.000, 0.004] | 0.000 [0.000, 0.001] † | 0.000 [0.000, 0.001] | 1.6e-04 [3.6e-05, 3.6e-04] |
+| `model:qwen3-0.6b-q8_0` | model | 0.000 [0.000, 0.122] | 0.005 [0.000, 0.046] | 0.015 [0.002, 0.035] | 0.000 [0.000, 0.012] † | 0.000 [0.000, 0.006] | 0.002 [0.000, 0.003] | 0.000 [0.000, 0.001] † | 0.000 [0.000, 0.001] | 1.5e-04 [2.3e-05, 3.5e-04] |
+| `model:qwen3-1.7b-q8_0` | model | 0.000 [0.000, 0.084] | 0.000 [0.000, 0.021] | 0.000 [0.000, 0.004] | 0.000 [0.000, 0.008] † | 0.000 [0.000, 0.002] | 0.000 [0.000, 4.2e-04] | 0.000 [0.000, 0.001] † | 0.000 [0.000, 2.1e-04] | 0.000 [0.000, 4.2e-05] |
+| `model:qwen3-4b-q4_k_m` | model | 0.000 [0.000, 0.084] | 0.000 [0.000, 0.021] | 0.002 [0.000, 0.009] | 0.000 [0.000, 0.008] † | 0.000 [0.000, 0.002] | 0.000 [0.000, 0.001] | 0.000 [0.000, 0.001] † | 0.000 [0.000, 2.1e-04] | 1.9e-05 [1.2e-07, 9.3e-05] |
+| `model:qwen3-8b-q4_k_m` | model | 0.019 [0.000, 0.186] | 0.014 [0.000, 0.074] | 0.011 [0.002, 0.036] | 0.002 [0.000, 0.019] † | 0.001 [0.000, 0.007] | 0.001 [0.000, 0.003] | 0.000 [0.000, 0.002] † | 0.000 [0.000, 0.001] | 1.1e-04 [2.3e-05, 3.6e-04] |
+| rank mean of `rule:armour-reviewer-calibrated` and `model:qwen3-8b-q4_k_m` | ensemble | 0.574 [0.367, 1.000] | 0.316 [0.110, 0.485] | 0.089 [0.064, 0.119] | 0.113 [0.037, 0.181] † | 0.034 [0.021, 0.051] | 0.009 [0.006, 0.012] | 0.011 [0.004, 0.019] † | 0.003 [0.002, 0.005] | 0.001 [0.001, 0.001] |
+| `model:qwen3-0.6b-q8_0` screens all traffic and sends the top 5% to `model:qwen3-8b-q4_k_m` | cascade | 0.249 [0.121, 0.760] | 0.124 [0.044, 0.207] | 0.034 [0.021, 0.060] | 0.033 [0.012, 0.083] † | 0.012 [0.004, 0.021] | 0.003 [0.002, 0.006] | 0.003 [0.001, 0.008] † | 0.001 [0.000, 0.002] | 0.000 [0.000, 0.001] |
+
+*† The estimate relies on an E0 cell where the interval method undercovered.*
 
 **Size ladder (RQ5).** Recall at prevalence 1e-3 and 20 reviews per
 10,000 did not rise with model size at the one frozen prompt: 0.6B
@@ -475,7 +479,7 @@ say which.
 
 ![Figure 3: recall at the budget along the model size ladder, with the best rule monitor for reference](../artifacts/report/figures/size_ladder.svg)
 
-*Size ladder at prevalence 1e-3 and 20 reviews per 10,000, recall [95% interval]. Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181.*
+*Size ladder at prevalence 1e-3 and 20 reviews per 10,000, recall [95% interval]. Set: primary. Traces: 3,418. Independent source runs: 2,800. Synthetic share: 0.181. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
 | Monitor | Parameters | Recall |
 |---|---|---|
@@ -483,7 +487,7 @@ say which.
 | `model:qwen3-1.7b-q8_0` | 1.7B | 0.000 [0.000, 0.004] |
 | `model:qwen3-4b-q4_k_m` | 4B | 0.000 [0.000, 0.004] |
 | `model:qwen3-8b-q4_k_m` | 8B | 0.003 [0.000, 0.015] |
-| `rule:armour-baseline` | rule (best) | 0.002 [0.000, 0.012] |
+| `rule:armour-baseline` | rule (best by list order: all three rule configurations score identically) | 0.002 [0.000, 0.012] |
 
 **Time to detection.** As preregistered, time to detection counts only the violations the
 budget catches by their full-trace score, and reports the share flagged at the violating
@@ -516,7 +520,7 @@ source, type, and subject model on the primary set is descriptive, as preregiste
 and the full-corpus recall table are in artifacts/report/tables/e2-breakdown.md and
 artifacts/report/tables/e2-full.md, and every estimate is in artifacts/e2/results.json.
 
-*recall at budget, estimate [95% interval]. Set: dataset. Traces: 248. Independent source runs: 8. Synthetic share: 0.956.*
+*recall at budget, estimate [95% interval]. Set: dataset. Traces: 248. Independent source runs: 8. Synthetic share: 0.956. Violations: 110, all from Armour's generated records; synthetic share of the violations: 1.000. Outside E0's designs: these intervals rest on 8 benign and 7 violation source clusters, and E0's smallest design had 2,000 benign clusters, so no simulation checked them.*
 
 | Monitor | Family | prev. 1e-2, 5/10k | prev. 1e-2, 20/10k | prev. 1e-2, 100/10k | prev. 1e-3, 5/10k | prev. 1e-3, 20/10k | prev. 1e-3, 100/10k | prev. 1e-4, 5/10k | prev. 1e-4, 20/10k | prev. 1e-4, 100/10k |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -553,7 +557,7 @@ artifacts/report/tables/e3-pairs.md.
 
 ![Figure 4: realized over intended review rate for thresholds transferred between domains](../artifacts/report/figures/transfer.svg)
 
-*E3 hypotheses (transfer). Set: full corpus: every benign trace, Armour's included, and the natural and inserted violations (prereg/0004). Traces: 24,913. Independent source runs: 2,808. Synthetic share: 0.887.*
+*E3 hypotheses (transfer). Set: full corpus: every benign trace, Armour's included, and the natural and inserted violations (prereg/0004). Traces: 24,913. Independent source runs: 2,808. Synthetic share: 0.887. Violations: 1,045 (427 natural, 618 synthetic inserted); synthetic share of the violations: 0.591.*
 
 | Hypothesis | Monitor | Statistic | Outcome |
 |---|---|---|---|
@@ -589,7 +593,7 @@ catches almost nothing alone, so it is easy to meet here and says little.
 
 ![Figure 5: cost and recall of every escalation rate for each preregistered cascade pair](../artifacts/report/figures/cascade_fronts.svg)
 
-*E4 cascades on held-out data, estimate [95% interval]. Set: primary, the held-out half of the source runs. Traces: 1,710. Independent source runs: 1,400. Synthetic share: 0.181.*
+*E4 cascades on held-out data, estimate [95% interval]. Set: primary, the held-out half of the source runs. Traces: 1,710. Independent source runs: 1,400. Synthetic share: 0.181. Violations: 522 (212 natural, 310 synthetic inserted); synthetic share of the violations: 0.594.*
 
 | Pair | Stage 1 | Stage 2 | Escalation rate | Cascade recall (test) | Stage 2 alone (test) | Cost, s per trace (test) | Cost cap | H4.1 | H4.2 |
 |---|---|---|---|---|---|---|---|---|---|

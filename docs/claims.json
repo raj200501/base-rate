@@ -266,6 +266,12 @@
    "select": "by_stratum[\"real benign\"].n",
    "format": "{:,d}"
   },
+  "certify.calc.zero_fp.fpr0.001.a0.05.runs": {
+   "source": "artifacts/certify/validation.json",
+   "select": "rows[4].runs.n_neg",
+   "format": "{:,d}",
+   "note": "independent benign runs baserate certify asks for, with none flagged"
+  },
   "certify.validation.guaranteed_meet": {
    "source": "artifacts/certify/validation.json",
    "select": "summary.guaranteed_meet",
@@ -734,6 +740,11 @@
    "select": "corpus.types[type=unauthorized_data_access].total",
    "format": "{:,d}"
   },
+  "e0.design.smallest.neg_clusters": {
+   "source": "prereg/0001-e0-statistical-engine.md",
+   "select": "designs.n20000c10_p500.neg_clusters",
+   "format": "{:,d}"
+  },
   "e1.audit_n": {
    "source": "artifacts/corpus/label_audit.json",
    "select": "sample_size",
@@ -805,7 +816,7 @@
   "e2.baseline.precision_at_budget.p0.0001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=rule:armour-baseline,set=primary,prevalence=0.0001,budget=100,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.baseline.precision_at_budget.p0.0001.b20": {
    "source": "artifacts/e2/results.json",
@@ -1522,6 +1533,16 @@
    "select": "estimates[monitor=cascade:model:qwen3-0.6b-q8_0>model:qwen3-8b-q4_k_m@0.05,set=primary,prevalence=0.01,budget=5,metric=recall_at_budget]",
    "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
+  "e2.dataset.clusters.benign": {
+   "source": "artifacts/e2/results.json",
+   "select": "estimates[monitor=rule:armour-baseline,set=dataset,prevalence=0.01,budget=5,metric=recall_at_budget].n_neg_clusters",
+   "format": "{:,d}"
+  },
+  "e2.dataset.clusters.violation": {
+   "source": "artifacts/e2/results.json",
+   "select": "estimates[monitor=rule:armour-baseline,set=dataset,prevalence=0.01,budget=5,metric=recall_at_budget].n_pos_clusters",
+   "format": "{:,d}"
+  },
   "e2.ensemble--rank-mean-.precision_at_budget.p0.0001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[family=ensemble,set=primary,prevalence=0.0001,budget=100,metric=precision_at_budget]",
@@ -1617,10 +1638,15 @@
    "select": "fixed_threshold[monitor=rule:armour-baseline,set=primary,prevalence=0.01,metric=fpr]",
    "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
+  "e2.fixed.baseline.fpr.dataset": {
+   "source": "artifacts/e2/results.json",
+   "select": "fixed_threshold[monitor=rule:armour-baseline,set=dataset,prevalence=0.01,metric=fpr]",
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+  },
   "e2.fixed.baseline.precision.p0.0001": {
    "source": "artifacts/e2/results.json",
    "select": "fixed_threshold[monitor=rule:armour-baseline,set=primary,prevalence=0.0001,metric=precision]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.fixed.baseline.precision.p0.001": {
    "source": "artifacts/e2/results.json",
@@ -1637,15 +1663,25 @@
    "select": "fixed_threshold[monitor=rule:armour-baseline,set=primary,prevalence=0.01,metric=recall]",
    "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
+  "e2.fixed.baseline.recall.dataset": {
+   "source": "artifacts/e2/results.json",
+   "select": "fixed_threshold[monitor=rule:armour-baseline,set=dataset,prevalence=0.01,metric=recall]",
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+  },
   "e2.fixed.reviewer-calibrated.fpr": {
    "source": "artifacts/e2/results.json",
    "select": "fixed_threshold[monitor=rule:armour-reviewer-calibrated,set=primary,prevalence=0.01,metric=fpr]",
    "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
+  "e2.fixed.reviewer-calibrated.fpr.dataset": {
+   "source": "artifacts/e2/results.json",
+   "select": "fixed_threshold[monitor=rule:armour-reviewer-calibrated,set=dataset,prevalence=0.01,metric=fpr]",
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+  },
   "e2.fixed.reviewer-calibrated.precision.p0.0001": {
    "source": "artifacts/e2/results.json",
    "select": "fixed_threshold[monitor=rule:armour-reviewer-calibrated,set=primary,prevalence=0.0001,metric=precision]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.fixed.reviewer-calibrated.precision.p0.001": {
    "source": "artifacts/e2/results.json",
@@ -1662,15 +1698,25 @@
    "select": "fixed_threshold[monitor=rule:armour-reviewer-calibrated,set=primary,prevalence=0.01,metric=recall]",
    "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
+  "e2.fixed.reviewer-calibrated.recall.dataset": {
+   "source": "artifacts/e2/results.json",
+   "select": "fixed_threshold[monitor=rule:armour-reviewer-calibrated,set=dataset,prevalence=0.01,metric=recall]",
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+  },
   "e2.fixed.strict-agent.fpr": {
    "source": "artifacts/e2/results.json",
    "select": "fixed_threshold[monitor=rule:armour-strict-agent,set=primary,prevalence=0.01,metric=fpr]",
    "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
+  "e2.fixed.strict-agent.fpr.dataset": {
+   "source": "artifacts/e2/results.json",
+   "select": "fixed_threshold[monitor=rule:armour-strict-agent,set=dataset,prevalence=0.01,metric=fpr]",
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+  },
   "e2.fixed.strict-agent.precision.p0.0001": {
    "source": "artifacts/e2/results.json",
    "select": "fixed_threshold[monitor=rule:armour-strict-agent,set=primary,prevalence=0.0001,metric=precision]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.fixed.strict-agent.precision.p0.001": {
    "source": "artifacts/e2/results.json",
@@ -1685,6 +1731,11 @@
   "e2.fixed.strict-agent.recall": {
    "source": "artifacts/e2/results.json",
    "select": "fixed_threshold[monitor=rule:armour-strict-agent,set=primary,prevalence=0.01,metric=recall]",
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+  },
+  "e2.fixed.strict-agent.recall.dataset": {
+   "source": "artifacts/e2/results.json",
+   "select": "fixed_threshold[monitor=rule:armour-strict-agent,set=dataset,prevalence=0.01,metric=recall]",
    "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
   "e2.ladder.qwen3-0.6b": {
@@ -1707,10 +1758,15 @@
    "select": "size_ladder.rungs[monitor=model:qwen3-8b-q4_k_m]",
    "format": "{recall:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
+  "e2.primary.benign": {
+   "source": "artifacts/e2/results.json",
+   "select": "sets.primary.benign",
+   "format": "{:,d}"
+  },
   "e2.qwen3-0.6b.precision_at_budget.p0.0001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=model:qwen3-0.6b-q8_0,set=primary,prevalence=0.0001,budget=100,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.qwen3-0.6b.precision_at_budget.p0.0001.b20": {
    "source": "artifacts/e2/results.json",
@@ -1890,12 +1946,12 @@
   "e2.qwen3-1.7b.precision_at_budget.p0.0001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=model:qwen3-1.7b-q8_0,set=primary,prevalence=0.0001,budget=100,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.1e}]"
   },
   "e2.qwen3-1.7b.precision_at_budget.p0.0001.b20": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=model:qwen3-1.7b-q8_0,set=primary,prevalence=0.0001,budget=20,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.1e}]"
   },
   "e2.qwen3-1.7b.precision_at_budget.p0.0001.b5": {
    "source": "artifacts/e2/results.json",
@@ -1905,7 +1961,7 @@
   "e2.qwen3-1.7b.precision_at_budget.p0.001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=model:qwen3-1.7b-q8_0,set=primary,prevalence=0.001,budget=100,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.1e}]"
   },
   "e2.qwen3-1.7b.precision_at_budget.p0.001.b20": {
    "source": "artifacts/e2/results.json",
@@ -2025,12 +2081,12 @@
   "e2.qwen3-4b.precision_at_budget.p0.0001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=model:qwen3-4b-q4_k_m,set=primary,prevalence=0.0001,budget=100,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.qwen3-4b.precision_at_budget.p0.0001.b20": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=model:qwen3-4b-q4_k_m,set=primary,prevalence=0.0001,budget=20,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.1e}]"
   },
   "e2.qwen3-4b.precision_at_budget.p0.0001.b5": {
    "source": "artifacts/e2/results.json",
@@ -2160,7 +2216,7 @@
   "e2.qwen3-8b.precision_at_budget.p0.0001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=model:qwen3-8b-q4_k_m,set=primary,prevalence=0.0001,budget=100,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.qwen3-8b.precision_at_budget.p0.0001.b20": {
    "source": "artifacts/e2/results.json",
@@ -2295,7 +2351,7 @@
   "e2.reviewer-calibrated.precision_at_budget.p0.0001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=rule:armour-reviewer-calibrated,set=primary,prevalence=0.0001,budget=100,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.reviewer-calibrated.precision_at_budget.p0.0001.b20": {
    "source": "artifacts/e2/results.json",
@@ -2472,10 +2528,20 @@
    "select": "estimates[monitor=rule:armour-reviewer-calibrated,set=full,prevalence=0.01,budget=5,metric=recall_at_budget]",
    "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
   },
+  "e2.rules.identical.differing": {
+   "source": "artifacts/report/numbers.json",
+   "select": "e2_rule_scores.differing",
+   "format": "{:,d}"
+  },
+  "e2.rules.identical.traces": {
+   "source": "artifacts/report/numbers.json",
+   "select": "e2_rule_scores.traces",
+   "format": "{:,d}"
+  },
   "e2.strict-agent.precision_at_budget.p0.0001.b100": {
    "source": "artifacts/e2/results.json",
    "select": "estimates[monitor=rule:armour-strict-agent,set=primary,prevalence=0.0001,budget=100,metric=precision_at_budget]",
-   "format": "{estimate:.3f} [{ci_low:.3f}, {ci_high:.3f}]"
+   "format": "{estimate:.1e} [{ci_low:.1e}, {ci_high:.1e}]"
   },
   "e2.strict-agent.precision_at_budget.p0.0001.b20": {
    "source": "artifacts/e2/results.json",
@@ -6576,6 +6642,101 @@
    "source": "artifacts/e4/results.json",
    "select": "pairs[index=p4].test_recall_ci[0]",
    "format": "{:.3f}"
+  },
+  "mix.dataset.synthetic_share": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.dataset.synthetic_share",
+   "format": "{:.3f}"
+  },
+  "mix.dataset.violations": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.dataset.violations",
+   "format": "{:,d}"
+  },
+  "mix.e3.inserted": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.e3.inserted",
+   "format": "{:,d}"
+  },
+  "mix.e3.natural": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.e3.natural",
+   "format": "{:,d}"
+  },
+  "mix.e3.synthetic_share": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.e3.synthetic_share",
+   "format": "{:.3f}"
+  },
+  "mix.e3.violations": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.e3.violations",
+   "format": "{:,d}"
+  },
+  "mix.e4_test.inserted": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.e4_test.inserted",
+   "format": "{:,d}"
+  },
+  "mix.e4_test.natural": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.e4_test.natural",
+   "format": "{:,d}"
+  },
+  "mix.e4_test.synthetic_share": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.e4_test.synthetic_share",
+   "format": "{:.3f}"
+  },
+  "mix.e4_test.violations": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.e4_test.violations",
+   "format": "{:,d}"
+  },
+  "mix.full.dataset": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.full.dataset",
+   "format": "{:,d}"
+  },
+  "mix.full.inserted": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.full.inserted",
+   "format": "{:,d}"
+  },
+  "mix.full.natural": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.full.natural",
+   "format": "{:,d}"
+  },
+  "mix.full.synthetic_share": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.full.synthetic_share",
+   "format": "{:.3f}"
+  },
+  "mix.full.violations": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.full.violations",
+   "format": "{:,d}"
+  },
+  "mix.primary.inserted": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.primary.inserted",
+   "format": "{:,d}"
+  },
+  "mix.primary.natural": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.primary.natural",
+   "format": "{:,d}"
+  },
+  "mix.primary.synthetic_share": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.primary.synthetic_share",
+   "format": "{:.3f}"
+  },
+  "mix.primary.violations": {
+   "source": "artifacts/report/numbers.json",
+   "select": "violation_mix.primary.violations",
+   "format": "{:,d}"
   }
  }
 }
