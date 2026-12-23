@@ -735,3 +735,30 @@ Outcome, added after the QA: it found a fourth withdrawn wording restored by D44
 and smaller issues, logged as N79 to N90 or as updates to existing ids and all fixed the
 same day (CORRECTIONS.md). CITATION.cff's date-released moved to 2026-12-24, the earliest
 day a release can follow a SHIP review (D43 point 1).
+
+
+## D46 (2026-12-23) A second pre-review QA, and main before the release
+
+Written after the workflow in point 1 started and committed before any fix from it, so git
+shows this entry before those fixes but not before the workflow. D40, recorded before
+acting, covers read-only audit workflows on 2026-12-23; the practice of D34, recording each
+such workflow here before it runs, was not kept for this one.
+
+1. After the fixes of 66e2010, the session ran one read-only QA workflow on that commit:
+   six finder agents, each with one lens (withdrawn claims; the prominence of negative
+   results and the exploratory and synthetic labels; numbers; records against history;
+   code; a first-time reader, with a simulation of the review), and two agents that tried
+   to refute the findings. It is development work under D28 point 3, not logged per call,
+   and Raj's 2026-12-23 instructions (D40, D44) cover it; nothing it reports counts as a
+   review. It replaces D45's plan to stop after one QA agent: the session stops its
+   self-paced loop after acting on this workflow. Its findings are fixed or logged as N91
+   onward or as updates to existing ids (docs/REVIEW_LOG.md).
+2. Recorded here because D44 did not: before the figures agent, D44's round ran one
+   workflow of two agents, a web search on what engineers and investors look for on a
+   repository's front page and a first-time-visitor audit of the README.
+3. Main moved from c110144 to 4ecba46 at 2026-12-23T12:02:30Z, after make ci, claimcheck,
+   and freshness passed on a fresh clone of 4ecba46, under D44's addendum, as in D39. Public
+   main then carried README wording the project has since withdrawn (the gate table's
+   "every number", and model calls "capped in code ... and logged"), so main moves again,
+   by the same procedure, to the commit with this workflow's fixes, and once more after a
+   SHIP review. docs/LOG.md records each move.
