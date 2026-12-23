@@ -625,3 +625,33 @@ def test_tail_main_writes_the_artifact(
     _check_labels(art)
     assert art["settings"]["resamples"] == 100 and art["provenance"]["seeds"]["bootstrap"] == 3
     assert "tail.json" in capsys.readouterr().out
+
+
+# ------------------------------------------- claims registered for the documents
+
+
+def test_exploratory_claims_render_from_the_banked_artifacts() -> None:
+    """Every x.* claim in docs/templates/claims.prose.json resolves on the committed files."""
+    if str(REPO / "tools") not in sys.path:
+        sys.path.insert(0, str(REPO / "tools"))
+    cl = importlib.import_module("claims")
+
+    prose = json.loads((REPO / "docs" / "templates" / "claims.prose.json").read_text())
+    mine = {k: v for k, v in prose.items() if k.startswith("x.")}
+    assert any(k.startswith("x.e4.") for k in mine) and any(k.startswith("x.tail.") for k in mine)
+    assert all(k.startswith(("x.e4.", "x.tail.")) for k in mine)
+    registry = cl.parse_registry(
+        json.dumps({"schema": cl.SCHEMA, "documents": {}, "claims": mine}), "claims.prose.json"
+    )
+    assert not registry.problems, registry.problems
+    cache: dict[str, Any] = {}
+    for cid, claim in registry.claims.items():
+        assert claim.source.startswith("artifacts/exploratory/"), cid
+        if claim.source not in cache:
+            cache[claim.source] = cl.parse_source(claim.source, (REPO / claim.source).read_bytes())
+        text = claim.render(cache[claim.source])
+        assert text and "nan" not in text.lower(), (cid, text)
+    for source in cache:
+        art = json.loads((REPO / source).read_text())
+        _check_labels(art)
+        assert art["provenance"]["git_dirty_src_tools"] is False
