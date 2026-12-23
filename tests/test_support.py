@@ -1,4 +1,4 @@
-"""Tests for baserate.estimate.support: E0 support checks follow the rule of prereg 0001.
+"""Tests for baserate.estimate.support: E0 support checks follow the design rule of prereg 0001.
 
 Expected cells are read from the banked E0 summary (artifacts/e0/summary.json), never
 typed in, so these tests check the library's matching rule against the study itself.
@@ -238,6 +238,22 @@ def test_the_library_matches_the_cells_every_e2_estimate_relies_on() -> None:
         assert loc.cells == tuple(e["e0_cells"])
 
 
+def test_only_the_design_rule_is_credited_to_prereg_0001() -> None:
+    # The prereg matches prevalence and budget exactly and picks the design on a log
+    # scale; snapping an off-grid prevalence or budget is the library's own extension.
+    prereg = (ROOT / "prereg" / "0001-e0-statistical-engine.md").read_text(encoding="utf-8")
+    assert "the same estimator, prevalence, and review budget" in " ".join(prereg.split())
+    usage = (ROOT / "docs" / "USAGE.md").read_text(encoding="utf-8")
+    for doc in (support.__doc__, support.locate.__doc__, usage):
+        text = " ".join(str(doc).split())
+        assert "own extension" in text
+        assert "froze for E2: the nearest" not in text
+        assert "froze for the main study: the nearest" not in text
+    loc = support.locate("composite", 3e-3, flag_rate_from_budget(50), 2000, 100, False)
+    assert loc is not None and (loc.prevalence, loc.budget_per_10k) == (1e-3, 100)
+    assert loc.notes == ()  # between grid points: snapped, with no note
+
+
 def test_samples_far_below_every_design_are_outside_e0() -> None:
     # 8 benign and 7 violation clusters (the example fixture): the old matcher said nothing
     found = support.check(
@@ -270,6 +286,29 @@ def test_range_notes() -> None:
     assert unknown == ()  # benign clusters unknown: no benign-run note
     assert notes(1e-3, 20, alpha=0.1, **base) == (support.OUTSIDE_ALPHA,)
     assert notes(1e-3, 20, alpha=0.05, **base) == ()
+
+
+def test_outside_notes_are_the_notes_of_locate_and_a_zero_flag_rate_is_outside() -> None:
+    base: dict[str, Any] = {"n_neg": 138, "n_pos": 110, "clustered": True}
+    sizes: dict[str, Any] = {"n_neg_clusters": 8, "n_pos_clusters": 7}
+    for prevalence, budget, alpha in [(1e-3, 20, 0.05), (1e-5, 1, 0.1), (0.05, 500, None)]:
+        flag_rate = flag_rate_from_budget(budget)
+        loc = support.locate("composite", prevalence, flag_rate, **base, **sizes, alpha=alpha)
+        assert loc is not None
+        assert support.outside_notes(prevalence, flag_rate, **base, **sizes, alpha=alpha) == (
+            loc.notes
+        )
+    assert support.outside_notes(1e-3, 0.0, **base, **sizes) == (
+        support.OUTSIDE_BUDGET,
+        support.OUTSIDE_BENIGN,
+        support.OUTSIDE_VIOLATIONS,
+        support.CLUSTERED_VIOLATIONS,
+    )
+    assert support.outside_notes(1e-3, 0.0, 2000, 100, False) == (support.OUTSIDE_BUDGET,)
+    with pytest.raises(ValueError, match="prevalence must be positive"):
+        support.outside_notes(0.0, 0.002, 2000, 100, False)
+    with pytest.raises(ValueError, match="flag rate must not be negative"):
+        support.outside_notes(1e-3, -0.1, 2000, 100, False)
 
 
 def test_note_text_states_what_e0_tested() -> None:

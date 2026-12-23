@@ -198,7 +198,7 @@ def test_eval_json_matches_library(capsys: Capture) -> None:
     )
     assert code == 0
     data = json.loads(out)
-    assert data["schema"] == "baserate-eval/1"
+    assert data["schema"] == "baserate-eval/2"
     assert data["cluster_aware"] is True
     s = read_scores(MONITOR)
     est = recall_at_budget(
@@ -214,7 +214,7 @@ def test_eval_json_matches_library(capsys: Capture) -> None:
     assert row["recall"]["estimate"] == est.recall.estimate
     assert row["recall"]["lower"] == est.recall.lower
     assert row["precision"]["upper"] == est.precision.upper
-    assert row["fpr"]["estimate"] == est.fpr.estimate
+    assert row["fpr"] == {"estimate": est.fpr.estimate}  # a point, as in the table
     assert "not a certified false-positive rate" in row["fpr_note"]
     assert est.fpr_frozen is not None
     assert row["fpr_frozen"] == interval_dict(est.fpr_frozen)
@@ -618,6 +618,9 @@ def test_card_json_and_out(tmp_path: Path, capsys: Capture) -> None:
     assert out.strip() == f"baserate card: wrote {target}"
     data = json.loads(target.read_text())
     assert data["name"] == "rules" and data["decision_threshold"] is None
+    for row in data["budget_table"]:  # the budget sets this rate: a point, as in the table
+        assert set(row["fpr"]) == {"estimate"}
+        assert set(row["fpr_frozen"]) == {"estimate", "lower", "upper", "method", "alpha"}
     md = tmp_path / "card.md"
     code, _, _ = run(["card", MONITOR, "--name", "rules", "--out", str(md)], capsys)
     assert code == 0 and md.read_text().startswith("# Monitor report card: rules")

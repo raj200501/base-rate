@@ -157,7 +157,10 @@ with these columns:
 Above the table, `eval` repeats the score file's comment lines and its
 synthetic share (when the file has a `synthetic` column), so a result on
 demonstration or synthetic data says so. `--json` prints the same numbers at
-full precision, with notes on what each false-positive rate means.
+full precision, with notes on what each false-positive rate means. As in the
+table, the false-positive rate set by the budget is a point: each row's `fpr`
+holds only its `estimate` (schema `baserate-eval/2`; version 1 also printed
+bounds for it, which were not a certified false-positive rate).
 
 ### `baserate certify`
 
@@ -225,7 +228,9 @@ is computed from the score file. `--threshold` is the monitor's own decision
 rule (flag when the score is at least `T`); without it the card leaves out the
 decision-threshold section and states the certification gap as a lower bound.
 `--note` adds a line to the card's notes, for example where the data came
-from. `--out` writes the card to a file instead of printing it.
+from. `--out` writes the card to a file instead of printing it. The JSON card
+(schema `baserate-card/2`) holds the same numbers at full precision, with the
+false-positive rate set by the budget as a point, as in `eval`.
 
 ### `baserate demo`
 
@@ -259,9 +264,11 @@ is at most `prevalence / b`, so at a budget far above the prevalence most
 reviews are of benign trajectories however good the monitor is.
 The last column is a short E0 support label: `under-covered (...)` names the
 simulated score distributions for which the interval method fell short at the
-matched E0 configuration, and `outside E0's range` means the data lie outside
-what E0 tested. The bullets under the table spell out each note and failing
-cell and say where the E0 data come from.
+matched E0 configuration, `outside E0's range` means the data lie outside
+what E0 tested, and `weighted design` means the scores carry sampling
+weights, which E0 did not simulate. The bullets under the table list the
+failing cells and explain each label that appears, and the line below them
+says where the E0 data come from.
 
 **Decision threshold.** When `--threshold` is given: the false-positive rate
 and recall when trajectories scoring at or above it are flagged, with exact
@@ -291,9 +298,12 @@ described below, which `eval` and the card only use when you ask for them.
   uncertain, because it is set by the benign tail, so `composite` resamples
   benign clusters to capture that, and combines it with exact
   Clopper-Pearson bounds on the violation clusters. Each of its four tails
-  spends a quarter of `alpha`. Precision and the false-positive rate at an
-  exact budget are functions of recall, so their intervals follow from the
-  recall interval. `--method` selects one of the other methods in
+  spends a quarter of `alpha`. Precision at an exact budget is a function of
+  recall, so its interval follows from the recall interval. The
+  false-positive rate is one too, because the budget sets it up to
+  `prevalence * recall`; `eval` and the card show it as a point, since
+  bounds carried over from recall are not a certified false-positive rate.
+  `--method` selects one of the other methods in
   `baserate.estimate.BUDGET_METHODS`; the docstring of
   `baserate.estimate.atbudget` describes each. `cluster_cp`,
   `cluster_bootstrap`, and `bayesian_bootstrap` also count clusters. The
@@ -313,19 +323,24 @@ described below, which `eval` and the card only use when you ask for them.
   (`prereg/0001`), measured how often each method's intervals cover the true
   value on a grid of three prevalences, three budgets, three sample-size
   designs, and four score distributions; the package ships that grid and its
-  failing cells. Each row is matched to the grid by the rule E0 froze for the
-  main study: the nearest prevalence and budget on a log scale, and the
-  design with the same benign cluster structure whose sizes are closest on a
-  log scale. A row is flagged `under-covered` if the method failed there for
-  any of the four score distributions, because a real monitor's score
-  distribution is unknown. It is flagged `outside E0's range` when the data
-  have fewer than half the independent benign runs or violations of E0's
-  smallest design, when the prevalence or budget lies beyond the grid, when
-  violation trajectories share source runs (E0 simulated independent
+  failing cells. The rule prereg 0001 froze for the main study fixes the
+  design a row is matched to: the one with the same benign cluster structure
+  whose sizes are closest on a log scale. That rule takes the prevalence and
+  budget as they are, because every main-study estimate was on the grid. For
+  a prevalence or budget off the grid the library uses the nearest grid
+  point on a log scale; that is the library's own extension, not part of the
+  preregistered rule. A row is flagged `under-covered` if the method failed
+  there for any of the four score distributions, because a real monitor's
+  score distribution is unknown. It is flagged `outside E0's range` when the
+  data have fewer than half the independent benign runs or violations of
+  E0's smallest design, when the prevalence or budget lies beyond the grid,
+  when violation trajectories share source runs (E0 simulated independent
   violations only), or when the interval level is not the 95% E0 tested;
   coverage there is unknown, which is not evidence that the methods cover.
-  `baserate.estimate.fixed_threshold` checks its intervals the same way, and
-  the approximate `jeffreys` and `cluster_bootstrap` methods warn when no
+  `baserate.estimate.fixed_threshold` checks its intervals the same way (a
+  threshold that flags nothing matches no E0 cell, because it flags less
+  traffic than any budget E0 tested, but keeps the other notes), and the
+  approximate `jeffreys` and `cluster_bootstrap` methods warn when no
   trajectory, or every one, is flagged, because their intervals are then
   narrower than exact bounds support.
 
@@ -354,12 +369,12 @@ print(baserate.render_markdown(card))
 print(baserate.more_runs_fpr(false_positives=0, runs=scores.n_neg_clusters, max_fpr=1e-3))
 ```
 
-`evaluate` takes a single prevalence and budget or lists of them and returns
-one row per pair. Intervals print as `estimate [lower, upper]`. With plain
-arrays, call `baserate.recall_at_budget` (budgets go through
-`baserate.flag_rate_from_budget`), and pass `neg_clusters` and `pos_clusters`
-whenever trajectories share source runs: without them every trajectory
-counts as an independent run and the intervals are too narrow.
+`evaluate` takes a single prevalence and budget (a Python or NumPy number) or
+lists or arrays of them and returns one row per pair. Intervals print as
+`estimate [lower, upper]`. With plain arrays, call `baserate.recall_at_budget`
+(budgets go through `baserate.flag_rate_from_budget`), and pass `neg_clusters`
+and `pos_clusters` whenever trajectories share source runs: without them every
+trajectory counts as an independent run and the intervals are too narrow.
 
 `examples/` has three runnable scripts that do this on recorded fixtures:
 `examples/evaluate_your_monitor.py`, `examples/certify.py`, and

@@ -78,6 +78,10 @@ EXIT_OK = 0
 EXIT_DATA = 1
 EXIT_USAGE = 2
 
+EVAL_SCHEMA = "baserate-eval/2"
+"""Schema id of ``baserate eval --json`` (2: each row's ``fpr``, the false-positive rate
+the budget sets, is a point, ``{"estimate": ...}``, with no bounds, as in the table)."""
+
 DESCRIPTION = (
     "Evaluate an AI agent monitor at a fixed human-review budget and a rare-violation "
     "prevalence: recall and precision with intervals that count independent source runs, "
@@ -253,7 +257,7 @@ def _cmd_eval(ns: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     if ns.json:
         _dump(
             {
-                "schema": "baserate-eval/1",
+                "schema": EVAL_SCHEMA,
                 "baserate_version": __version__,
                 "source": scores.source,
                 "sha256": scores.sha256,

@@ -290,7 +290,7 @@ def test_card_json_matches_card() -> None:
     s = _clustered()
     c = build_card(s, "m", threshold=0.5, reps=200)
     data = json.loads(render_json(c))
-    assert data["schema"] == SCHEMA
+    assert data["schema"] == SCHEMA == "baserate-card/2"
     assert data["settings"]["threshold"] == 0.5
     assert data["settings"]["budgets_per_10k"] == list(CARD_BUDGETS)
     assert data["data"]["n_neg_clusters"] == 40
@@ -452,8 +452,9 @@ def test_budget_fpr_is_a_point_set_by_the_budget_beside_the_frozen_threshold_fpr
     assert "not a certified false-positive rate" in md
     assert "flag when score >= threshold" in md
     data = json.loads(render_json(c))["budget_table"][0]
-    assert data["fpr"] == interval_dict(row.fpr)
+    assert data["fpr"] == {"estimate": row.fpr.estimate}  # a point, as in the table
     assert "set by the budget" in data["fpr_note"]
+    assert "shown without an interval" in data["fpr_note"]
     assert data["fpr_frozen"] == interval_dict(row.fpr_frozen)
     assert data["frozen_fp_clusters"] == row.frozen_fp_clusters
 
@@ -503,6 +504,70 @@ def test_e0_support_is_defined_with_cells_listed_below_the_table(
     assert c.e0_design == "c"
 
 
+def _weighted_independent() -> ScoreSet:
+    """2,000 independent benign traces and 100 independent violations, with sampling weights."""
+    rng = np.random.default_rng(1)
+    neg, pos = rng.beta(2, 6, 2000), rng.beta(6, 2, 100)
+    n = neg.size + pos.size
+    ids = tuple(f"t{i}" for i in range(n))
+    return ScoreSet(
+        trace_ids=ids,
+        labels=("benign",) * neg.size + ("violation",) * pos.size,
+        scores=np.r_[neg, pos],
+        clusters=ids,
+        weights=rng.uniform(0.5, 2.0, n),
+        synthetic=None,
+        source="synthetic-test-scores",
+    )
+
+
+WEIGHTED_LINE = (
+    f'  - "Weighted design" means coverage is unknown: {support.note_text(support.WEIGHTED)}.'
+)
+OUTSIDE_LINE = '  - "Outside E0\'s range" means coverage is unknown because:'
+
+
+def test_a_weighted_design_alone_is_not_explained_as_outside_e0s_range() -> None:
+    c = build_card(_weighted_independent(), "m", method="plugin_cp", reps=50)
+    warned = [w for r in c.budget_rows for w in r.warnings]
+    assert [n for n in support.NOTES if n in warned] == [support.WEIGHTED]
+    assert any(w not in support.NOTES for w in warned)  # plugin_cp under-covers in some cells
+    assert not any("outside E0's range" in e0_label(r.warnings) for r in c.budget_rows)
+    md = render_markdown(c)
+    assert "outside e0's range" not in md.lower()
+    lines = md.splitlines()
+    assert WEIGHTED_LINE in lines
+    i = lines.index("  - plugin_cp under-covered in these E0 cells (simulated coverage):")
+    assert lines[i - 1].startswith("- E0 support: ") and lines[i - 1].endswith(" there.")
+
+
+def test_outside_and_weighted_notes_are_explained_apart_from_the_failing_cells() -> None:
+    c = build_card(_clustered(weights=True), "m", reps=50, budgets=[20], prevalences=[1e-3])
+    (row,) = c.budget_rows
+    assert support.WEIGHTED in row.warnings and support.OUTSIDE_BENIGN in row.warnings
+    lines = render_markdown(c).splitlines()
+    i = lines.index(OUTSIDE_LINE)
+    reasons: list[str] = []
+    for line in lines[i + 1 :]:
+        if not line.startswith("    - "):
+            break
+        reasons.append(line)
+    outside = [n for n in support.NOTES if n in row.warnings and n != support.WEIGHTED]
+    assert reasons == [f"    - {support.note_text(n)}." for n in outside]
+    assert WEIGHTED_LINE in lines
+
+
+def test_the_threshold_section_explains_its_labels_like_the_budget_table() -> None:
+    c = build_card(_clustered(), "m", threshold=0.5, reps=50, budgets=[20], prevalences=[1e-3])
+    assert c.threshold is not None
+    md = render_markdown(c)
+    section = md[md.index("## Decision threshold") : md.index("## Certification gap")]
+    lines = section.splitlines()
+    assert f"- E0 support: {e0_label(c.threshold.warnings)}." in lines
+    assert OUTSIDE_LINE in lines
+    assert f"    - {support.note_text(support.OUTSIDE_BENIGN)}." in lines
+
+
 def test_e0_labels() -> None:
     assert e0_label(()) == "no warning"
     assert e0_label((support.WEIGHTED,)) == "weighted design"
@@ -527,3 +592,19 @@ def test_threshold_section_reports_e0_support() -> None:
     assert support.note_text(support.OUTSIDE_BENIGN) in section
     data = json.loads(render_json(c))["decision_threshold"]
     assert support.OUTSIDE_BENIGN in data["e0_unsupported_cells"]
+
+
+def test_a_threshold_that_flags_nothing_still_lists_the_sample_size_notes() -> None:
+    c = build_card(_clustered(), "m", threshold=99.0, reps=50, budgets=[20], prevalences=[1e-3])
+    assert c.threshold is not None and c.threshold.flagged_neg == c.threshold.flagged_pos == 0
+    notes = (
+        support.OUTSIDE_BUDGET,
+        support.OUTSIDE_BENIGN,
+        support.OUTSIDE_VIOLATIONS,
+        support.CLUSTERED_VIOLATIONS,
+    )
+    assert c.threshold.warnings == notes
+    md = render_markdown(c)
+    section = md[md.index("## Decision threshold") : md.index("## Certification gap")]
+    for note in notes:
+        assert support.note_text(note) in section

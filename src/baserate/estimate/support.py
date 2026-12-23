@@ -7,16 +7,20 @@ grid, its designs, and the cells where a method under-covered in
 ``unsupported_cells.json`` (schema :data:`SCHEMA`), built from the banked E0
 summary by :mod:`baserate.estimate.support_build`.
 
-:func:`locate` places a call on the grid by the rule prereg 0001 froze for
-E2: the nearest grid prevalence and review budget on a log scale, and the
-design with the same benign cluster structure whose sizes (benign traces and
-violations) are closest on a log scale. The call relies on the cells there
-for every simulated score distribution, because a real monitor's score
-distribution is unknown. :func:`check` returns the failing cells among them
-and a note for each way the call lies outside what E0 tested (too few
-independent runs, a prevalence or budget beyond the grid, clustered
-violations, another interval level), and by default emits
-:class:`UnsupportedCellWarning` for each.
+:func:`locate` places a call on the grid. The rule prereg 0001 froze for E2
+fixes the design: the one with the same benign cluster structure whose sizes
+(benign traces and violations) are closest on a log scale. That rule takes
+the call's prevalence and review budget as they are (every E2 call is on the
+grid). Snapping an off-grid prevalence or budget to the nearest grid point on
+a log scale is the library's own extension, not part of the preregistered
+rule; a value beyond the grid's range also gets a note. The call relies on
+the cells there for every simulated score distribution, because a real
+monitor's score distribution is unknown. :func:`check` returns the failing
+cells among them and a note for each way the call lies outside what E0
+tested (too few independent runs, a prevalence or budget beyond the grid,
+clustered violations, another interval level), and by default emits
+:class:`UnsupportedCellWarning` for each. :func:`outside_notes` gives the
+notes alone, which also covers a rule that flags nothing.
 """
 
 from __future__ import annotations
@@ -244,7 +248,11 @@ def locate(
     n_pos_clusters: int | None = None,
     alpha: float | None = None,
 ) -> Location | None:
-    """Place a call on the E0 grid (the rule of prereg 0001).
+    """Place a call on the E0 grid.
+
+    The design follows the rule of prereg 0001 (:func:`closest_design`). An
+    off-grid prevalence or budget is snapped to the nearest grid point on a
+    log scale, which is the library's own extension of that rule.
 
     Args:
         method: Interval method name.
@@ -275,14 +283,60 @@ def locate(
     design = closest_design(n_neg, n_pos, clustered)
     if estimator not in grid.estimators or design is None:
         return None
-    budget = flag_rate * PER
     p = _nearest(prevalence, grid.prevalences)
-    b = _nearest(budget, grid.budgets_per_10k)
+    b = _nearest(flag_rate * PER, grid.budgets_per_10k)
     cells = tuple(cell_id(estimator, s, design.name, p, b) for s in grid.score_distributions)
+    return Location(
+        estimator=estimator,
+        design=design.name,
+        prevalence=p,
+        budget_per_10k=b,
+        cells=cells,
+        failing=tuple(c for c in cells if c in grid.failing),
+        notes=outside_notes(
+            prevalence,
+            flag_rate,
+            n_neg,
+            n_pos,
+            clustered,
+            n_neg_clusters=n_neg_clusters,
+            n_pos_clusters=n_pos_clusters,
+            alpha=alpha,
+        ),
+    )
+
+
+def outside_notes(
+    prevalence: float,
+    flag_rate: float,
+    n_neg: int,
+    n_pos: int,
+    clustered: bool,
+    *,
+    n_neg_clusters: int | None = None,
+    n_pos_clusters: int | None = None,
+    alpha: float | None = None,
+) -> tuple[str, ...]:
+    """Pseudo cell ids (:data:`NOTES`) for ways a call lies outside what E0 tested.
+
+    These are the notes of :func:`locate`. They do not depend on the matched
+    cells, so they can be stated for a rule that flags nothing (``flag_rate``
+    0): no E0 cell applies to it, its share of traffic flagged lies outside
+    the budgets E0 tested, and the notes about the sample and the interval
+    level still hold. Arguments as for :func:`locate`.
+
+    Raises:
+        ValueError: If the prevalence is not positive or the flag rate is negative.
+    """
+    if prevalence <= 0:
+        raise ValueError("prevalence must be positive")
+    if flag_rate < 0:
+        raise ValueError("flag rate must not be negative")
+    grid = load_grid()
     notes: list[str] = []
     if not _within(prevalence, grid.prevalences):
         notes.append(OUTSIDE_PREVALENCE)
-    if not _within(budget, grid.budgets_per_10k):
+    if not _within(flag_rate * PER, grid.budgets_per_10k):
         notes.append(OUTSIDE_BUDGET)
     if alpha is not None and not math.isclose(alpha, grid.alpha):
         notes.append(OUTSIDE_ALPHA)
@@ -294,15 +348,7 @@ def locate(
         notes.append(OUTSIDE_VIOLATIONS)
     if violation_runs < n_pos:
         notes.append(CLUSTERED_VIOLATIONS)
-    return Location(
-        estimator=estimator,
-        design=design.name,
-        prevalence=p,
-        budget_per_10k=b,
-        cells=cells,
-        failing=tuple(c for c in cells if c in grid.failing),
-        notes=tuple(notes),
-    )
+    return tuple(notes)
 
 
 def _fewest_benign(grid: Grid) -> int:

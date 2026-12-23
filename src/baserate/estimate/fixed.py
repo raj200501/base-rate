@@ -199,7 +199,10 @@ def fixed_threshold(
     traffic the threshold flags (``prevalence * recall + (1 - prevalence) *
     fpr``) as the review budget, and an approximate method that sees no
     flagged trace (or only flagged ones) is reported; both emit
-    :class:`baserate.estimate.UnsupportedCellWarning`. Warnings never change
+    :class:`baserate.estimate.UnsupportedCellWarning`. A threshold that flags
+    nothing matches no E0 cell, because its share of traffic flagged lies
+    outside the budgets E0 tested; it still gets every other note
+    (:func:`baserate.estimate.support.outside_notes`). Warnings never change
     the returned intervals.
     """
     if not 0.0 < prevalence < 1.0:
@@ -253,8 +256,20 @@ def _e0_support(
 ) -> tuple[str, ...]:
     """Failing E0 cells of the three fixed metrics, then notes (each note once)."""
     flagged = prevalence * recall.estimate + (1 - prevalence) * fpr.estimate
+    clustered = n_neg_c < n_neg
     if flagged <= 0:
-        return (support.OUTSIDE_BUDGET,)
+        # Nothing is flagged, so no E0 budget and no cell applies; the notes on
+        # the sample and the interval level still do.
+        return support.outside_notes(
+            prevalence,
+            0.0,
+            n_neg,
+            n_pos,
+            clustered,
+            n_neg_clusters=n_neg_c,
+            n_pos_clusters=n_pos_c,
+            alpha=alpha,
+        )
     locs = [
         support.locate(
             method,
@@ -262,7 +277,7 @@ def _e0_support(
             flagged,
             n_neg,
             n_pos,
-            n_neg_c < n_neg,
+            clustered,
             metric=metric,
             n_neg_clusters=n_neg_c,
             n_pos_clusters=n_pos_c,

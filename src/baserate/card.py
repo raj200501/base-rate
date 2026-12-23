@@ -39,9 +39,10 @@ from __future__ import annotations
 
 import json
 import math
+import numbers
 import os
 import warnings
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from importlib import resources
 from typing import Any
@@ -83,8 +84,9 @@ __all__ = [
     "threshold_summary",
 ]
 
-SCHEMA = "baserate-card/1"
-"""Schema id of the JSON card."""
+SCHEMA = "baserate-card/2"
+"""Schema id of the JSON card (2: the false-positive rate a budget sets is a point,
+``{"estimate": ...}``, with no bounds, as in the Markdown table)."""
 
 CARD_BUDGETS: tuple[float, ...] = (5, 20, 100)
 """Review budgets per 10,000 trajectories shown on a card."""
@@ -274,7 +276,11 @@ class BudgetRow:
         tie_fraction: Fraction of the traces exactly at the threshold that are reviewed.
         recall: Recall with its interval.
         precision: Precision with its interval.
-        fpr: False-positive rate with its interval.
+        fpr: The false-positive rate the budget sets. Its estimate is the
+            point the card and the JSON show. Its bounds only carry the
+            recall interval through the budget, so they are not a certified
+            false-positive rate; :attr:`fpr_frozen` is the rate a claim
+            about a deployed threshold can use.
         n_neg: Benign traces.
         n_pos: Violation traces.
         n_neg_clusters: Independent benign clusters.
@@ -314,7 +320,7 @@ class BudgetRow:
             "tie_fraction": self.tie_fraction,
             "recall": interval_dict(self.recall),
             "precision": interval_dict(self.precision),
-            "fpr": interval_dict(self.fpr),
+            "fpr": {"estimate": self.fpr.estimate},
             "fpr_note": FPR_BUDGET_NOTE,
             "fpr_frozen": None if self.fpr_frozen is None else interval_dict(self.fpr_frozen),
             "fpr_frozen_note": FROZEN_FPR_NOTE,
@@ -628,10 +634,40 @@ def budget_table(
     return tuple(rows)
 
 
+def _number(value: object) -> float | None:
+    """``value`` as a float if it is one real number (a NumPy scalar or 0-d array counts)."""
+    if isinstance(value, numbers.Real):
+        return float(value)
+    if isinstance(value, np.ndarray) and value.ndim == 0 and np.issubdtype(value.dtype, np.number):
+        return float(value)
+    return None
+
+
+def _settings(value: object, name: str) -> tuple[float, ...]:
+    """One number or a sequence of numbers, as floats.
+
+    Raises:
+        TypeError: If ``value`` is neither.
+    """
+    single = _number(value)
+    if single is not None:
+        return (single,)
+    items: list[float | None] = [None]
+    if isinstance(value, Iterable) and not isinstance(value, str | bytes):
+        try:
+            items = [_number(v) for v in value]
+        except TypeError:  # a 0-d array that is not a number cannot be iterated
+            items = [None]
+    floats = [v for v in items if v is not None]
+    if len(floats) != len(items):
+        raise TypeError(f"{name} must be a number or a sequence of numbers")
+    return tuple(floats)
+
+
 def evaluate(
     scores: ScoreSet | str | os.PathLike[str],
-    prevalence: float | Sequence[float],
-    budget: float | Sequence[float],
+    prevalence: float | Sequence[float] | np.number[Any] | NDArray[Any],
+    budget: float | Sequence[float] | np.number[Any] | NDArray[Any],
     *,
     method: str = "composite",
     alpha: float = 0.05,
@@ -653,25 +689,28 @@ def evaluate(
     Args:
         scores: A :class:`baserate.scores.ScoreSet`, or the path of a score
             file (read with :func:`baserate.scores.read_scores`).
-        prevalence: Deployment prevalence of violations, or several, each in
-            (0, 1).
+        prevalence: Deployment prevalence of violations, or several (a
+            sequence or a 1-d array), each in (0, 1). A NumPy scalar or 0-d
+            array is one prevalence.
         budget: Review budget in reviews per 10,000 trajectories, or several,
-            each in (0, 10,000].
+            each in (0, 10,000], given like ``prevalence``.
         method: One of :data:`baserate.estimate.BUDGET_METHODS`.
         alpha: Miss probability of each two-sided interval.
         reps: Resamples for the resampling methods.
         seed: Seed of each row's generator.
 
     Returns:
-        The budget rows.
+        The budget rows, with each prevalence and budget as a Python float.
 
     Raises:
+        TypeError: If a prevalence or budget is not a number or a sequence of
+            numbers.
         ValueError: On a prevalence or budget out of range, an empty list of
             either, or a score file error (:class:`baserate.scores.ScoreFileError`).
     """
     data = scores if isinstance(scores, ScoreSet) else read_scores(os.fspath(scores))
-    prevalences = (float(prevalence),) if isinstance(prevalence, int | float) else tuple(prevalence)
-    budgets = (float(budget),) if isinstance(budget, int | float) else tuple(budget)
+    prevalences = _settings(prevalence, "prevalence")
+    budgets = _settings(budget, "budget")
     if not prevalences or not budgets:
         raise ValueError("need at least one prevalence and at least one budget")
     if not all(0.0 < p < 1.0 for p in prevalences):
@@ -934,16 +973,29 @@ def e0_label(warned: Sequence[str]) -> str:
 
 
 def e0_details(warned: Sequence[str], method: str) -> list[str]:
-    """Bullet lines that spell out E0 labels: notes in words, then failing cells."""
+    """Bullet lines that spell out the E0 labels of :func:`e0_label`, in its order.
+
+    The failing cells with their simulated coverage; then, only if a note
+    other than the weighted design is present, what ``outside E0's range``
+    stands for; then the weighted design in a sentence of its own.
+    """
     notes = [w for w in dict.fromkeys(warned) if w in support.NOTES]
     cells = [w for w in dict.fromkeys(warned) if w not in support.NOTES]
-    out = [f"- {support.note_text(n)}." for n in notes]
+    out: list[str] = []
     if cells:
         out.append(f"- {method} under-covered in these E0 cells (simulated coverage):")
         grid = support.load_grid()
         for c in cells:
             coverage = grid.failing.get(c)
             out.append(f"  - `{c}`" + ("" if coverage is None else f" ({coverage:.3f})"))
+    outside = [n for n in notes if n != support.WEIGHTED]
+    if outside:
+        out.append('- "Outside E0\'s range" means coverage is unknown because:')
+        out += [f"  - {support.note_text(n)}." for n in outside]
+    if support.WEIGHTED in notes:
+        out.append(
+            f'- "Weighted design" means coverage is unknown: {support.note_text(support.WEIGHTED)}.'
+        )
     return out
 
 
@@ -1027,12 +1079,8 @@ def render_markdown(card: Card) -> str:
     e0_line = (
         f"- E0 support: {E0_DEFINITION}. Each row is matched to the nearest configuration E0 "
         f'tested{design}. "Under-covered" names the simulated score distributions for which '
-        "the method's coverage fell below the preregistered criterion there"
+        "the method's coverage fell below the preregistered criterion there."
     )
-    if any(w in support.NOTES for w in warned):
-        e0_line += '; "outside E0\'s range" means coverage is unknown because:'
-    else:
-        e0_line += "."
     out += [
         "",
         f"- FPR set by budget: {FPR_BUDGET_NOTE}.",

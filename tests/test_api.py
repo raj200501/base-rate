@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import importlib
+import json
 import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 
 import baserate
 from baserate import card, scores
-from baserate.card import budget_table, evaluate
+from baserate.card import budget_table, evaluate, jsonable
 from baserate.estimate import Interval
 from baserate.scores import read_scores
 
@@ -88,6 +90,30 @@ def test_evaluate_reads_a_file_and_counts_clusters() -> None:
 
 
 @pytest.mark.parametrize(
+    ("prevalence", "budget"),
+    [
+        (np.float64(1e-3), np.int64(20)),
+        (np.float32(1e-3), 20),
+        (1e-3, np.int32(20)),
+        (np.array(1e-3), np.array(20)),
+    ],
+)
+def test_evaluate_takes_numpy_scalars_as_single_settings(prevalence: Any, budget: Any) -> None:
+    s = read_scores(MONITOR)
+    (row,) = evaluate(s, prevalence=prevalence, budget=budget, reps=100)
+    assert row == budget_table(s, [float(prevalence)], [float(budget)], reps=100)[0]
+    assert type(row.prevalence) is float and type(row.budget_per_10k) is float
+
+
+def test_evaluate_takes_numpy_arrays_and_rows_stay_json_ready() -> None:
+    s = read_scores(MONITOR)
+    rows = evaluate(s, prevalence=np.array([1e-2, 1e-3]), budget=np.array([5, 20]), reps=100)
+    assert rows == evaluate(s, prevalence=[1e-2, 1e-3], budget=[5.0, 20.0], reps=100)
+    assert all(type(r.budget_per_10k) is float for r in rows)
+    json.dumps(jsonable([r.to_dict() for r in rows]), allow_nan=False)
+
+
+@pytest.mark.parametrize(
     ("prevalence", "budget", "message"),
     [
         (1e-3, 0, "reviews per 10,000"),
@@ -101,6 +127,22 @@ def test_evaluate_rejects_invalid_settings(
     prevalence: object, budget: object, message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
+        evaluate(MONITOR, prevalence=prevalence, budget=budget)  # type: ignore[arg-type]  # invalid on purpose
+
+
+@pytest.mark.parametrize(
+    ("prevalence", "budget", "name"),
+    [
+        ("0.001", 20, "prevalence"),
+        (np.array("0.001"), 20, "prevalence"),
+        (1e-3, None, "budget"),
+        (1e-3, ["20"], "budget"),
+    ],
+)
+def test_evaluate_rejects_settings_that_are_not_numbers(
+    prevalence: object, budget: object, name: str
+) -> None:
+    with pytest.raises(TypeError, match=f"{name} must be a number or a sequence of numbers"):
         evaluate(MONITOR, prevalence=prevalence, budget=budget)  # type: ignore[arg-type]  # invalid on purpose
 
 
@@ -127,6 +169,21 @@ def test_main_module_runs_in_process(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit) as exc:
         runpy.run_module("baserate", run_name="__main__")
     assert exc.value.code == 0
+
+
+def test_the_sdist_ships_only_the_test_files_a_wheel_build_needs() -> None:
+    # Most tests need the study's artifacts, tools, and demo output, which the source
+    # distribution leaves out, so it ships none of them. It keeps the fixtures the wheel
+    # force-includes, so a wheel still builds from the source distribution.
+    import tomllib
+
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    targets = config["tool"]["hatch"]["build"]["targets"]
+    include = targets["sdist"]["include"]
+    from_tests = [p for p in include if p == "/tests" or p.startswith("/tests/")]
+    assert from_tests == [f"/{source}" for source in targets["wheel"]["force-include"]]
+    assert from_tests == ["/tests/fixtures/armour"]
+    assert {"/src", "/examples", "/LICENSE", "/README.md"} <= set(include)
 
 
 def test_version_and_metadata_agree_across_files() -> None:
