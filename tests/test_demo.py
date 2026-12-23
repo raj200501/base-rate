@@ -99,3 +99,11 @@ def test_demo_states_e0_support_and_emits_no_warnings(
     text = "\n".join(lines)
     assert "E0 support for [1] and [2]" in text
     assert support.note_text(support.OUTSIDE_BENIGN) in text
+
+
+def test_e0_lines_cover_no_warning_and_failing_cells() -> None:
+    assert demo._e0_lines([]) == ["    E0 support for [1] and [2]: no warning"]
+    one = demo._e0_lines(["budget_recall:x|a|n|p0.1|b5"])
+    assert one[-1] == "      a method under-covered in 1 matched E0 cell"
+    two = demo._e0_lines(["fixed_fpr:x|a|n|p0.1|b5", "fixed_fpr:x|b|n|p0.1|b5"])
+    assert two[-1].endswith("in 2 matched E0 cells")

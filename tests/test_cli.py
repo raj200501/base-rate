@@ -264,6 +264,35 @@ def test_eval_prints_e0_warning_beside_the_row(
     assert "this method treats traces as independent" in out
 
 
+def test_eval_says_when_no_row_has_an_e0_warning(
+    tmp_path: Path, capsys: Capture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    grid = support.parse_grid(
+        {
+            "schema": support.SCHEMA,
+            "alpha": 0.05,
+            "grid": {
+                "estimators": ["budget_recall:plugin_cp"],
+                "prevalences": [0.01],
+                "budgets_per_10k": [100],
+                "score_distributions": ["d"],
+            },
+            "designs": {"i": {"neg_clusters": 30, "neg_cluster_size": 1, "n_pos": 10}},
+            "cells": [],
+        }
+    )
+    monkeypatch.setattr(support, "load_grid", lambda: grid)
+    rows = [f"n{i},benign,{i / 100},n{i}" for i in range(30)]
+    rows += [f"p{i},violation,{0.9 + i / 1000},p{i}" for i in range(10)]
+    path = write_csv(tmp_path / "s.csv", rows, "trace_id,label,score,cluster")
+    code, out, _ = run(
+        ["eval", path, "--prevalence", "0.01", "--budget", "100", "--method", "plugin_cp"], capsys
+    )
+    assert code == 0
+    assert "  no row has an E0 warning" in out
+    assert "(for these scores, design i)" in out
+
+
 @pytest.mark.parametrize(
     "args",
     [

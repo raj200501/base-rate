@@ -125,7 +125,8 @@ def _e0_lines(found: list[str]) -> list[str]:
     ]
     out += [f"      {support.note_text(n)}" for n in notes]
     if cells:
-        out.append(f"      a method under-covered in {len(cells)} matched E0 cells")
+        plural = "" if len(cells) == 1 else "s"
+        out.append(f"      a method under-covered in {len(cells)} matched E0 cell{plural}")
     return out
 
 
