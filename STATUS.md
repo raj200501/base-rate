@@ -1,15 +1,16 @@
-goal_turn: 17
+goal_turn: 18
 STATE: ACTIVE
 
 # Status
 
-Updated 2026-12-24 (the brief 10.6 final sequence, after Raj's finishing loop, D40 to D47).
-History: docs/LOG.md.
+Updated 2026-12-24 (after the brief 10.6 final sequence). History: docs/LOG.md.
 
 ## Gates
 
-The 14/14 of 19dbd5a (2026-11-11) and how it was qualified are in docs/LOG.md and
-CORRECTIONS.md. Since then the README changed, so G12 needs a review of the current code.
+On 2026-12-24 (UTC) the full `make ship-check` passed 14/14 on 1828761, with REVIEW: SHIP
+for 671525d (1828761 adds only that review). This commit changes only STATUS.md and
+docs/LOG.md, which G12 allows. The earlier 14/14 of 19dbd5a (2026-11-11) and how it was
+qualified are in docs/LOG.md and CORRECTIONS.md.
 
 | Gate | State | What is left |
 |---|---|---|
@@ -24,54 +25,30 @@ CORRECTIONS.md. Since then the README changed, so G12 needs a review of the curr
 | G9 Usable by others | passes | |
 | G10 Claim integrity | passes (claimcheck, freshness, reproduce) | |
 | G11 Preregistration integrity | passes | |
-| G12 Independent review | fails: the latest review (of 69dad62, 2026-12-23) is BLOCK; its findings and those of the later checks (D45 to D47) are fixed or logged | the review of this commit, started 2026-12-24 (UTC) under the one-review-a-day cap |
+| G12 Independent review | passes: REVIEW: SHIP for 671525d (2026-12-24), no blocking issues, every non-blocking id already in docs/REVIEW_LOG.md | |
 | G13 Documentation | passes | |
 | G14 Hygiene | passes; review-run overruns waived by Raj: 2026-11-11 (D25, D26) and 2026-11-12 (D31) | |
 
 ## Now
 
-On 2026-12-23 Raj asked the session to keep improving the repository with as many agents
-as needed, commit progress as him, and then finalize main for public viewing (D40). A
-read-only audit by six agents found 49 issues (D40); four agents in separate worktrees
-fixed the high-value ones (D41, D42): the library's E0 support check and false-positive-rate
-output, the demo from an installed wheel, a public Python entry point and CLI help, a
-shorter README with a random-review reference row and natural, inserted, and curated
-columns, and exploratory analyses. The exploratory split puts almost all of the
-rule-to-8B cascade's gain on synthetic violations, and the score-tail analysis shows, for
-the 8B, where the budget's slice falls. Open audit findings are
-logged as N60 to N67. A second pre-review QA found no blocking issue; its findings are fixed
-or logged as N68 to N76 (D43), `make reproduce` now also re-runs the exploratory analyses
-(PASS 6 checks), and the release version 1.0.0 is set before the review (D43). G12 needs a
-review of this work. Raj then asked to finish on main
-for first-time readers (D44): the README now leads with the curated-versus-agent contrast,
-a hero figure of it, an exploratory AUROC figure, a reshaped headline table, a gate table, a
-section on how the project was built, and a roadmap. The day's one review (of 69dad62)
-blocked: the polish had restored three wordings withdrawn in CORRECTIONS.md and dropped a
-negative E4 result (B8, B9). Both are fixed with a CORRECTIONS.md entry that says the D44
-entry was wrong, the review's new non-blocking ids N77 and N78 are fixed and logged, and
-main moved to 4ecba46 at a fast ship-check of 13/14 (D30, D39, D44). A read-only pre-review
-QA (D45) then found a fifth restored withdrawn wording (the gate table's "every number a
-registered claim") and smaller issues (N79 to N90), and a QA panel of eight agents (D46)
-found more drift: a by-source E4 result D44 had dropped, a REPORT sentence that was wrong
-for the 8B, and eval thresholds rounded so that the card named another rule (N91 to N112).
-All are fixed or logged with CORRECTIONS.md entries, and CITATION.cff's release date is
-2026-12-24 (D43). Main moved to b76324f at 13:49:36Z after make ci, claimcheck, and
-freshness passed on a fresh clone, and GitHub CI passed on it (D46). A final read-only
-check of b76324f (D47) found the restored by-source E4 sentence scoped too widely, D44's
-restored key-results lead-in unrecorded, and smaller issues (N113 to N121); all are fixed
-or logged in 3de481e, and main moved to 3de481e at 14:47:01Z by the same procedure. The
-session's loop then stopped. On 2026-12-24 (UTC) the brief 10.6 final sequence started: the
-fast ship-check was 13/14 (G12 only), `make review-start` logged the day's one review run,
-and the reviewer subagent reviews this commit.
+The Definition of Done was reached on 2026-12-24 (UTC), at the end of the brief 10.6 final
+sequence. The day's one review, of 671525d, ended REVIEW: SHIP with no blocking issue and no
+new non-blocking id. The full `make ship-check` then passed 14/14 on 1828761, and v1.0 was
+tagged locally at 1828761 (never pushed). Main fast-forwarded to 1828761 at
+2026-12-24T00:58:24Z, after make setup, make ci, make claimcheck, and make freshness passed
+on a fresh clone, and GitHub CI passed on it for Python 3.11 and 3.12. This record commit
+follows, as brief 10.6 asks, and main moves to it by D30. The heartbeat loop is stopped: on
+2026-12-23 Raj asked the session to wrap up once the work in motion was finished. The work
+of 2026-12-23 that led here (Raj's finishing loop, D40 to D47: the audits, the front-page
+rewrite, the BLOCK review of 69dad62 and its fixes, and the checks after them) is in
+docs/LOG.md, CORRECTIONS.md, and docs/REVIEW_LOG.md.
 
 ## Next three actions
 
-1. The reviewer on this commit (its run logged by `make review-start` on 2026-12-24, UTC).
-   On SHIP with no new non-blocking ids: commit only artifacts/review/, run the full make
-   ship-check, and on PASS 14/14 tag v1.0 locally and fast-forward main (D30, D39, D43, D44). If the release slips
-   past 2026-12-24, correct CITATION.cff's date-released before that day's review-start.
-2. If the review raises new ids or blocks, log and fix them and review the next UTC day.
-3. Work the open non-blocking issues (docs/REVIEW_LOG.md), then the Stretch Ladder.
+1. Raj: publish the GitHub release from main (the first item under Needs Raj) and edit the
+   repository description (Needs Raj 3). The session never pushes tags.
+2. The open non-blocking issues in docs/REVIEW_LOG.md, in a change that gets its own review.
+3. The Stretch Ladder (brief section 7), in a later session.
 
 ## Environment
 
@@ -90,7 +67,7 @@ single calls, and eight `make review` runs: two on 2026-11-11 (logged after the 
 second waived, D25, D26), two on 2026-11-12 (the second approved in advance and waived, D31;
 its entry written by hand, fixed since), one on 2026-11-13 that Raj's wrap-up stopped before
 it banked a review (D37), one on 2026-11-25, one on 2026-12-23 (a BLOCK review of
-69dad62), and one on 2026-12-24 (the review of this commit). Claude has run only as subagents of this
+69dad62), and one on 2026-12-24 (the SHIP review of 671525d). Claude has run only as subagents of this
 session (no headless children). Development workflows are not logged per call (D28 point
 3, for Raj to confirm): those through 2026-11-11 are listed in D28, the 2026-11-12
 pre-review QA in D34, and its documentation fork in D35; on 2026-12-23 the finishing audit,
@@ -105,6 +82,11 @@ run, and logs the run before the reviewer starts.
 
 None of these blocks the Definition of Done. (Raj accepted the 2026-11-11 review-run
 overrun on 2026-11-11: DECISIONS.md D26.)
+
+**First, the release (your step).** Create the v1.0 release on GitHub from main. The session
+never pushes tags or publishes; its local v1.0 marks 1828761, the commit the final sequence
+tagged, and main is one record commit ahead of it (STATUS.md and docs/LOG.md only). After
+the release you can delete the session branch if you like.
 
 1. **Turn on private vulnerability reporting (optional).** GitHub: Settings, Code security,
    Private vulnerability reporting. Until then SECURITY.md asks reporters to open a

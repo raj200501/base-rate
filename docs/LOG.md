@@ -193,6 +193,8 @@ Iteration history moved out of STATUS.md. Newest last.
   top band holds far more benign runs than the budget reviews.
 - A second pre-review QA (four agents) found no blocking issue and 42 non-blocking ones,
   fixed or logged as N68 to N76 (D43). The release version is set before the review.
+- The D40 audit's open findings are logged as N60 to N67. D43 also made `make reproduce`
+  re-run the exploratory analyses and set the release version to 1.0.0.
 
 ## 2026-12-23 Goal turn 16 (finish on main)
 
@@ -242,3 +244,18 @@ four are fixed the same day with a CORRECTIONS.md entry, and the SHIP review wai
   ship-check on 7d2f3d1 was 13/14 (G12 only: the latest review, of 69dad62, is BLOCK).
   `make review-start` logged the day's one review run (cap 1 at CAP_SHARE 0.2), and the
   reviewer subagent reviews the commit that adds this entry.
+- The reviewer subagent reviewed 671525d (the commit that adds the entry above) at
+  2026-12-24T00:37:40Z: REVIEW: SHIP, with no blocking issue and only non-blocking ids
+  already in docs/REVIEW_LOG.md. 1828761 commits only that review; the review of 69dad62
+  moved to artifacts/review/history/.
+- The full `make ship-check` on 1828761 printed SHIP-CHECK: PASS 14/14, and v1.0 was tagged
+  locally at 1828761 (never pushed). That turn made no commit after the ship-check.
+- Main moved from 3de481e to 1828761 at 2026-12-24T00:58:24Z, after make setup, make ci,
+  make claimcheck, and make freshness passed on a fresh clone of 1828761; GitHub CI passed
+  on it for Python 3.11 and 3.12.
+
+## 2026-12-24 Goal turn 18 (record)
+
+- The commit that adds this entry records the final sequence's outcome in STATUS.md and
+  docs/LOG.md, the only files G12 lets change after the review, as brief 10.6 asks. v1.0
+  stays at 1828761, where the final sequence set it, and main moves to this commit by D30.
