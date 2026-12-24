@@ -235,3 +235,10 @@ four are fixed the same day with a CORRECTIONS.md entry, and the SHIP review wai
   ship-check was 13/14 (G12), and GitHub CI passed on it. A screenshot of public main showed the README's diagram
   clear of GitHub's controls (N121). The session then stopped its loop and scheduled the
   2026-12-24 review (D45, D47).
+
+## 2026-12-24 Goal turn 17 (final sequence)
+
+- The scheduled message started the brief 10.6 final sequence (D45 to D47). The fast
+  ship-check on 7d2f3d1 was 13/14 (G12 only: the latest review, of 69dad62, is BLOCK).
+  `make review-start` logged the day's one review run (cap 1 at CAP_SHARE 0.2), and the
+  reviewer subagent reviews the commit that adds this entry.

@@ -1,9 +1,10 @@
-goal_turn: 16
+goal_turn: 17
 STATE: ACTIVE
 
 # Status
 
-Updated 2026-12-23 (Raj's finishing loop, D40 to D47). History: docs/LOG.md.
+Updated 2026-12-24 (the brief 10.6 final sequence, after Raj's finishing loop, D40 to D47).
+History: docs/LOG.md.
 
 ## Gates
 
@@ -23,7 +24,7 @@ CORRECTIONS.md. Since then the README changed, so G12 needs a review of the curr
 | G9 Usable by others | passes | |
 | G10 Claim integrity | passes (claimcheck, freshness, reproduce) | |
 | G11 Preregistration integrity | passes | |
-| G12 Independent review | fails: the latest review (of 69dad62, 2026-12-23) is BLOCK; its findings and those of two pre-review QAs are fixed or logged | a SHIP review of HEAD on 2026-12-24 (UTC), under the one-review-a-day cap |
+| G12 Independent review | fails: the latest review (of 69dad62, 2026-12-23) is BLOCK; its findings and those of the later checks (D45 to D47) are fixed or logged | the review of this commit, started 2026-12-24 (UTC) under the one-review-a-day cap |
 | G13 Documentation | passes | |
 | G14 Hygiene | passes; review-run overruns waived by Raj: 2026-11-11 (D25, D26) and 2026-11-12 (D31) | |
 
@@ -59,14 +60,15 @@ freshness passed on a fresh clone, and GitHub CI passed on it (D46). A final rea
 check of b76324f (D47) found the restored by-source E4 sentence scoped too widely, D44's
 restored key-results lead-in unrecorded, and smaller issues (N113 to N121); all are fixed
 or logged in 3de481e, and main moved to 3de481e at 14:47:01Z by the same procedure. The
-session's loop is stopped; a message to this session at 00:10 UTC on 2026-12-24 runs that
-day's one review and, on SHIP, the brief 10.6 final sequence.
+session's loop then stopped. On 2026-12-24 (UTC) the brief 10.6 final sequence started: the
+fast ship-check was 13/14 (G12 only), `make review-start` logged the day's one review run,
+and the reviewer subagent reviews this commit.
 
 ## Next three actions
 
-1. On 2026-12-24 (UTC): `make review-start` and the reviewer on HEAD. On SHIP with no new
-   non-blocking ids: commit only artifacts/review/, run the full make ship-check, and on PASS
-   14/14 tag v1.0 locally and fast-forward main (D30, D39, D43, D44). If the release slips
+1. The reviewer on this commit (its run logged by `make review-start` on 2026-12-24, UTC).
+   On SHIP with no new non-blocking ids: commit only artifacts/review/, run the full make
+   ship-check, and on PASS 14/14 tag v1.0 locally and fast-forward main (D30, D39, D43, D44). If the release slips
    past 2026-12-24, correct CITATION.cff's date-released before that day's review-start.
 2. If the review raises new ids or blocks, log and fix them and review the next UTC day.
 3. Work the open non-blocking issues (docs/REVIEW_LOG.md), then the Stretch Ladder.
@@ -84,11 +86,11 @@ pull requests into main; make ci passes locally before every push (D14).
 
 cash_usd = 0 (`make budget`). artifacts/usage/ledger.jsonl records the local model calls
 (logged per batch) and the capped Claude runs (D27): the twenty label-audit auditors as
-single calls, and seven `make review` runs: two on 2026-11-11 (logged after the fact; the
+single calls, and eight `make review` runs: two on 2026-11-11 (logged after the fact; the
 second waived, D25, D26), two on 2026-11-12 (the second approved in advance and waived, D31;
 its entry written by hand, fixed since), one on 2026-11-13 that Raj's wrap-up stopped before
-it banked a review (D37), one on 2026-11-25, and one on 2026-12-23 (a BLOCK review of
-69dad62). Claude has run only as subagents of this
+it banked a review (D37), one on 2026-11-25, one on 2026-12-23 (a BLOCK review of
+69dad62), and one on 2026-12-24 (the review of this commit). Claude has run only as subagents of this
 session (no headless children). Development workflows are not logged per call (D28 point
 3, for Raj to confirm): those through 2026-11-11 are listed in D28, the 2026-11-12
 pre-review QA in D34, and its documentation fork in D35; on 2026-12-23 the finishing audit,
